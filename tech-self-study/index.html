@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f2f4f6">
+<link rel="icon" href="data:,">
+<title>기술 자율 학습 앱 | Class-on</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap');
+:root{--ink:#191f28;--muted:#8b95a1;--sub:#4e5968;--line:#e5e8eb;--paper:#fff;--canvas:#f2f4f6;--blue:#3182f6;--blue-dark:#1b64da;--blue-pale:#e8f3ff;--orange:#ef9a64;--orange-pale:#fff3eb;--green:#20a26b;--green-pale:#e6f7ef;--red:#f04452;--red-pale:#ffeef0;--shadow:0 5px 18px rgba(25,35,55,.045);--radius:18px;--sans:'Manrope','Noto Sans KR',sans-serif}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:var(--sans);color:var(--ink);background:var(--canvas);-webkit-font-smoothing:antialiased}body{font-size:15px;line-height:1.55}
+button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid rgba(49,130,246,.3);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 22px 60px}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:800;letter-spacing:-.6px}
+.brand-mark{width:34px;height:34px;border-radius:11px;background:var(--blue);color:#fff;display:grid;place-items:center}
+.brand small{display:block;color:var(--muted);font-size:9.5px;font-weight:700;letter-spacing:1.4px}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:700;background:var(--blue-pale);color:var(--blue-dark);border:0}
+.pill.gray{background:#fff;color:var(--sub);border:1px solid var(--line)}
+.pill.timer{background:#fff;border:1px solid var(--line);color:var(--ink);font-variant-numeric:tabular-nums}
+.pill.timer.warn{background:var(--orange-pale);color:#c2601f;border-color:#ffd9bf}
+.hero{background:var(--blue);color:#fff;border-radius:24px;padding:28px 28px 26px;position:relative;overflow:hidden;margin-bottom:16px}
+.hero:after{content:'';position:absolute;right:-60px;top:-80px;width:260px;height:260px;border-radius:50%;border:34px solid rgba(255,255,255,.08)}
+.hero .eyebrow{font-size:12.5px;font-weight:700;opacity:.85}.hero h1{font-size:27px;letter-spacing:-.8px;margin:6px 0 6px}.hero p{font-size:14px;opacity:.9}
+.hero .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.hero .chips span{border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:600}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px}
+.card h2{font-size:19px;letter-spacing:-.5px}.card .desc{color:var(--muted);font-size:13px;margin-top:4px}
+.field{margin-top:16px}.field label{display:block;font-size:13px;font-weight:700;margin-bottom:7px}
+.input,textarea.input{width:100%;border:1px solid var(--line);border-radius:12px;padding:13px 14px;background:#fff;font-size:15px}
+textarea.input{min-height:92px;resize:vertical;line-height:1.55}
+.btn{border:0;border-radius:13px;padding:14px 18px;font-weight:700;font-size:15px;background:var(--blue);color:#fff;transition:.15s;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.btn:hover{background:var(--blue-dark)}.btn.block{width:100%}.btn:disabled{background:#c9d4e2;cursor:not-allowed}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}.btn.ghost:hover{background:#f7f8fa}
+.btn.soft{background:var(--blue-pale);color:var(--blue-dark)}.btn.soft:hover{background:#d8eaff}
+.btn.sm{padding:9px 13px;font-size:13px;border-radius:10px}
+.note{background:#f7f8fa;border-radius:12px;padding:12px 14px;font-size:12.5px;color:var(--sub);margin-top:14px}
+.err{color:var(--red);font-size:13px;font-weight:600;margin-top:10px}
+.grid-2{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+.major{margin-top:22px}.major h3{font-size:14px;color:var(--sub);margin:0 0 10px 4px;display:flex;align-items:center;gap:8px}
+.tag{display:inline-flex;align-items:center;border-radius:7px;padding:3px 8px;font-size:11.5px;font-weight:800}
+.tag.M4{background:var(--orange-pale);color:#c2601f}.tag.M5{background:var(--blue-pale);color:var(--blue-dark)}.tag.M6{background:var(--green-pale);color:#13804f}.tag.gray{background:#f2f4f6;color:var(--muted)}
+.units{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.unit{text-align:left;background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow);transition:.15s;position:relative}
+.unit:hover:not(:disabled){border-color:var(--blue);transform:translateY(-2px)}
+.unit:disabled{opacity:.55;cursor:not-allowed}
+.unit .code{font:800 12px var(--sans);color:var(--muted)}.unit h4{font-size:17px;margin:6px 0 4px;letter-spacing:-.4px}.unit .meta{font-size:12.5px;color:var(--muted)}
+.unit .done{position:absolute;right:14px;top:14px;font-size:12px;font-weight:800;color:var(--green)}
+.kw{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.kw span{font-size:11.5px;background:#f2f4f6;border-radius:999px;padding:3px 9px;color:var(--sub)}
+.progress{height:6px;background:#eef1f4;border-radius:9px;overflow:hidden}.progress i{display:block;height:100%;background:var(--blue);border-radius:9px;transition:width .25s}
+.viewer-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.viewer-head strong{font-size:15px}.viewer-head small{display:block;color:var(--muted);font-size:12px}
+.nav-btns{display:flex;align-items:center;gap:8px;font:600 13px var(--sans);color:var(--muted)}
+.icon-btn{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;font-size:17px}
+.icon-btn:disabled{opacity:.35;cursor:not-allowed}
+.stage{aspect-ratio:16/9;background:#f9fafb;position:relative;overflow:hidden}
+.slide{position:absolute;inset:0;padding:5.5% 6%;display:flex;flex-direction:column}
+.slide .s-eyebrow{font:800 12px var(--sans);letter-spacing:1.6px;color:var(--blue)}
+.slide h2{font-size:clamp(20px,3.1vw,34px);letter-spacing:-1px;line-height:1.25;margin:8px 0 10px}
+.slide .lead{font-size:clamp(13px,1.6vw,18px);color:var(--sub);white-space:pre-line}
+.slide ul{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:9px}.slide li{font-size:clamp(12.5px,1.45vw,16px);padding-left:20px;position:relative}.slide li:before{content:'';position:absolute;left:4px;top:.62em;width:7px;height:7px;border-radius:50%;background:var(--blue)}
+.slide .sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:8px}
+.slide .sgrid div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px}.slide .sgrid b{display:block;font-size:clamp(13px,1.45vw,16px);color:var(--blue-dark)}.slide .sgrid span{font-size:clamp(11.5px,1.25vw,14px);color:var(--sub)}
+.slide .flow{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.slide .flow div{flex:1 1 120px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;position:relative}
+.slide .flow b{display:block;font-size:clamp(13px,1.45vw,16px)}.slide .flow span{font-size:clamp(11px,1.2vw,13.5px);color:var(--sub)}.slide .flow em{font:800 11px var(--sans);color:var(--blue);font-style:normal}
+.slide.cover{background:var(--blue);color:#fff;justify-content:center}.slide.cover .s-eyebrow{color:#cfe3ff}.slide.cover .lead{color:#e8f1ff;max-width:80%}
+.slide.cover:after{content:'';position:absolute;right:-8%;bottom:-30%;width:45%;aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.1)}
+.slide.think{background:linear-gradient(135deg,#fff 0%,#eef6ff 100%)}.slide .ask{margin-top:auto;background:var(--blue);color:#fff;border-radius:14px;padding:13px 16px;font-weight:700;font-size:clamp(12.5px,1.45vw,16px)}
+.slide .pg{position:absolute;right:4%;bottom:4%;font:700 11.5px var(--sans);color:var(--muted)}.slide.cover .pg{color:#cfe3ff}
+.stage canvas{width:100%;height:100%;object-fit:contain;display:block;background:#fff}
+.viewer-foot{display:flex;gap:8px;flex-wrap:wrap;padding:14px 20px;border-top:1px solid var(--line);align-items:center}
+.side-card{padding:20px}.side-card h3{font-size:15px;margin-bottom:10px}
+.goal{font-size:13.5px;color:var(--sub);padding:7px 0;border-top:1px solid var(--line)}.goal:first-of-type{border-top:0}
+.help-box{background:var(--blue-pale);border-radius:12px;padding:12px 14px;font-size:13.5px;margin-top:10px}.help-box b{color:var(--blue-dark)}
+.modal-bg{position:fixed;inset:0;background:rgba(15,23,35,.45);display:grid;place-items:center;padding:20px;z-index:50}
+.modal{background:#fff;border-radius:22px;padding:26px;width:min(480px,100%);max-height:90vh;overflow:auto}
+.seg{display:flex;background:#f2f4f6;border-radius:12px;padding:4px;gap:4px}.seg button{flex:1;border:0;background:transparent;border-radius:9px;padding:9px;font-weight:700;color:var(--muted)}.seg button.on{background:#fff;color:var(--ink);box-shadow:var(--shadow)}
+.check{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:12px}
+.q-card{max-width:720px;margin:0 auto}
+.q-type{font-size:12px;font-weight:800;color:var(--blue)}
+.q-text{font-size:20px;font-weight:700;letter-spacing:-.5px;margin:8px 0 18px;line-height:1.45}
+.opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:14px 16px;margin-bottom:9px;font-size:15.5px;font-weight:600;transition:.12s}
+.opt:hover:not(:disabled){border-color:var(--blue)}.opt .n{width:26px;height:26px;border-radius:8px;background:#f2f4f6;display:grid;place-items:center;font-size:13px;font-weight:800;flex:none}
+.opt.sel{border-color:var(--blue);background:var(--blue-pale)}.opt.sel .n{background:var(--blue);color:#fff}
+.opt.right{border-color:var(--green);background:var(--green-pale)}.opt.right .n{background:var(--green);color:#fff}
+.opt.wrong{border-color:var(--red);background:var(--red-pale)}.opt.wrong .n{background:var(--red);color:#fff}
+.fb{border-radius:14px;padding:15px 17px;margin-top:12px;font-size:14.5px}.fb.ok{background:var(--green-pale)}.fb.no{background:var(--red-pale)}.fb.wait{background:#f2f4f6}
+.fb b{font-size:16px;display:block;margin-bottom:3px}.fb .page{display:inline-block;margin-top:7px;font-weight:800;color:var(--blue-dark)}
+.q-foot{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:10px}
+.sc-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-top:1px solid var(--line)}.sc-row:first-child{border-top:0}
+.sc-row p{font-size:14.5px;font-weight:600}.sc-row small{color:var(--muted)}
+.ox{display:flex;gap:6px}.ox button{width:44px;height:40px;border-radius:11px;border:1.5px solid var(--line);background:#fff;font-size:17px;font-weight:800;color:var(--muted)}
+.ox button.on{border-color:var(--blue);background:var(--blue);color:#fff}
+.result{max-width:640px;margin:0 auto;overflow:hidden;padding:0}
+.result-top{background:var(--blue);color:#fff;padding:26px 28px}.result-top small{opacity:.85;font-weight:700;font-size:12.5px}.result-top h2{font-size:24px;margin:6px 0 2px;letter-spacing:-.6px}
+.score{display:flex;align-items:baseline;gap:6px;margin-top:14px}.score b{font-size:46px;letter-spacing:-2px;font-family:Manrope,sans-serif}.score span{font-size:16px;font-weight:700}
+.badge{display:inline-block;background:#fff;color:var(--blue-dark);border-radius:999px;padding:6px 13px;font-weight:800;font-size:13.5px;margin-top:6px}
+.result-body{padding:8px 28px 24px}.r-row{display:flex;gap:14px;padding:13px 0;border-top:1px solid var(--line);font-size:14px}.r-row:first-child{border-top:0}.r-row dt{width:96px;flex:none;color:var(--muted);font-weight:700}.r-row dd{margin:0;flex:1}
+/* teacher */
+.app{min-height:100vh;display:grid;grid-template-columns:236px minmax(0,1fr)}
+.sidebar{background:#fff;border-right:1px solid var(--line);padding:24px 16px 20px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.sidebar .brand{padding:0 10px 26px}
+.side-label{font-size:10.5px;font-weight:800;letter-spacing:1.2px;color:#a6b0bb;padding:12px 12px 8px}
+.nav{display:grid;gap:4px}.nav button{border:0;background:transparent;padding:11px 12px;border-radius:11px;display:flex;align-items:center;gap:11px;text-align:left;color:#6b7684;font-weight:700;font-size:14.5px}
+.nav button:hover{background:#f4f6f8;color:var(--ink)}.nav button.active{background:var(--blue-pale);color:var(--blue-dark)}
+.nav .count{margin-left:auto;background:var(--orange);color:#fff;border-radius:20px;min-width:20px;height:20px;display:grid;place-items:center;font-size:11px;padding:0 6px}
+.side-spacer{flex:1}.main{padding:28px 34px 60px;min-width:0}
+.page-eyebrow{font:800 11.5px var(--sans);letter-spacing:1.4px;color:var(--blue)}.page-title{font-size:26px;letter-spacing:-.8px;margin:6px 0 4px}.page-desc{color:var(--muted);font-size:14px;margin-bottom:22px}
+.t-units{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.t-unit{padding:20px}.t-unit h4{font-size:17px;margin:6px 0 2px}.t-unit .row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;font-size:13px}
+.stat{display:flex;gap:8px;margin-top:12px}.stat div{flex:1;background:#f7f8fa;border-radius:11px;padding:9px 10px}.stat b{display:block;font-size:17px}.stat span{font-size:11.5px;color:var(--muted)}
+.switch{position:relative;width:46px;height:27px;border-radius:99px;border:0;background:#d1d6db;transition:.15s;flex:none}.switch:after{content:'';position:absolute;left:3px;top:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:.15s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch.on{background:var(--blue)}.switch.on:after{left:22px}
+.file-row{display:flex;gap:6px;margin-top:10px}.file-row .btn{flex:none;white-space:nowrap}.file-row .input{padding:9px 11px;font-size:13px}
+.msg{padding:16px 0;border-top:1px solid var(--line)}.msg:first-child{border-top:0}.msg .who{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700}.msg p{margin-top:6px;font-size:14.5px}.msg .where{color:var(--muted);font-size:12px;margin-top:4px}
+.reply{background:var(--blue-pale);border-radius:12px;padding:10px 13px;margin-top:9px;font-size:13.5px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th{text-align:left;color:var(--muted);font-weight:700;font-size:12px;padding:10px 10px;border-bottom:1px solid var(--line);white-space:nowrap}td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.empty{color:var(--muted);text-align:center;padding:36px 10px;font-size:14px}
+.chat{display:flex;flex-direction:column;gap:8px;max-height:300px;overflow:auto;margin-top:10px;padding:2px}
+.bubble{border-radius:14px;padding:10px 12px;font-size:13.5px;line-height:1.55;white-space:pre-line;max-width:92%}
+.bubble.assistant{background:#f2f4f6;align-self:flex-start}.bubble.user{background:var(--blue);color:#fff;align-self:flex-end}
+.code-box{display:flex;align-items:center;gap:10px;background:var(--blue-pale);border-radius:14px;padding:14px 16px}.code-box b{font:800 26px Manrope,sans-serif;letter-spacing:3px;color:var(--blue-dark)}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#191f28;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;font-weight:600;z-index:80}
+@media(max-width:860px){.grid-2{grid-template-columns:1fr}.app{grid-template-columns:1fr}.sidebar{position:static;height:auto}.main{padding:22px 16px}}
+@media print{body{background:#fff}.no-print{display:none!important}.result{box-shadow:none;border:1px solid #ddd}.wrap{padding:0}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="units.js"></script>
+<script>
+const UNITS = window.TECH_UNITS;
+const KEY = 'class-on-tech';
+const ICON = {logo:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>'};
+/* ===== 구글 시트 연동 설정 =====
+   배포 전에 아래 두 값을 채우면 학생 기기에서 따로 설정하지 않아도 연동됩니다.
+   url: Apps Script 웹 앱 주소(…/exec) · studentToken: 스크립트 속성 STUDENT_TOKEN 과 같은 값
+   (교사 열쇠와 API 키는 여기에 넣지 마세요. 교사 열쇠는 교사 기기 [수업 설정]에서만 입력합니다.) */
+const SYNC = {url:'', studentToken:''};
+const DEMO_CODE = '123456'; // 발표 시범용 수업 코드 (이 기기 안에서만 동작)
+const APP_NAME = '기술 자율 학습 앱';
+const randCode = () => String(Math.floor(100000 + Math.random() * 900000)).replace(DEMO_CODE, '654321');
+const defaults = () => ({code:randCode(), className:APP_NAME, minutes:45, teacherPw:'0000',
+  open:Object.fromEntries(UNITS.map(u => [u.id, true])),
+  pdf:{}, questions:[], records:[], replies:[], chats:[], sync:{url:'', studentToken:'', teacherToken:''}, cursors:{}, lastSync:''});
+let S = load();
+let V = {view:'entry', err:'', tab:'units', modal:null, toast:''};
+let C = null; // 현재 학생 학습 세션
+let pdfCache = {}; let timerId = null; let pollId = null;
+
+function load(){ let s; try{ s = Object.assign(defaults(), JSON.parse(localStorage.getItem(KEY) || '{}')); }catch(e){ s = defaults(); }
+  if(/선생님 출장|자율학습/.test(s.className)) s.className = APP_NAME;
+  if(s.code === DEMO_CODE) s.code = randCode();
+  return s; }
+function syncUrl(){ return (S.sync && S.sync.url) || SYNC.url; }
+function stuToken(){ return (S.sync && S.sync.studentToken) || SYNC.studentToken; }
+async function api(payload, teacher){
+  const url = syncUrl(); if(!url) throw new Error('시트 연동 주소가 없어요');
+  const token = teacher ? S.sync.teacherToken : stuToken();
+  const r = await fetch(url, {method:'POST', body: JSON.stringify(Object.assign({token}, payload))});
+  const j = await r.json(); if(!j.ok) { const e = new Error(j.error || '연동 오류'); e.data = j; throw e; } return j;
+}
+function isRemote(){ return C && C.remote; }
+function unitOpen(id){ return isRemote() ? !!(C.cfg.open || {})[id] : !!S.open[id]; }
+function pdfInfo(id){ if(isRemote()){ const u = (C.cfg.pdf || {})[id]; return u ? {kind:'url', url:u, name:'링크 PDF'} : null; } return S.pdf[id] || null; }
+async function pushRemote(collection, item){ if(!isRemote()) return; try{ await api({action:'push', code:C.code, collection, item}); item.synced = true; save(); }catch(e){ item.synced = false; save(); } }
+async function flushUnsynced(){ if(!isRemote()) return; for(const [c, list] of [['records', S.records], ['questions', S.questions]]) for(const it of list.filter(x => x.no === C.no && x.remoteCode === C.code && x.synced === false)) await pushRemote(c, it); }
+function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function unit(id){ return UNITS.find(u => u.id === id); }
+function majorTag(u){ return `<span class="tag M${u.major === 'Ⅳ' ? 4 : u.major === 'Ⅴ' ? 5 : 6}">${u.major} ${esc(u.majorName)}</span>`; }
+function norm(s){ return String(s).replace(/\s+/g,'').toLowerCase(); }
+function toast(t){ V.toast = t; render(); setTimeout(() => { V.toast = ''; render(); }, 1900); }
+function now(){ return new Date().toLocaleString('ko-KR', {month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit'}); }
+
+/* ---------- IndexedDB: 단원별 PDF ---------- */
+function db(){ return new Promise((res, rej) => { const r = indexedDB.open('class-on-tech-files', 1); r.onupgradeneeded = () => r.result.createObjectStore('pdf'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function putPdf(id, blob){ const d = await db(); return new Promise((res, rej) => { const t = d.transaction('pdf', 'readwrite'); t.objectStore('pdf').put(blob, id); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+async function getPdf(id){ const d = await db(); return new Promise(res => { const r = d.transaction('pdf').objectStore('pdf').get(id); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); }); }
+async function delPdf(id){ const d = await db(); return new Promise(res => { const t = d.transaction('pdf', 'readwrite'); t.objectStore('pdf').delete(id); t.oncomplete = res; }); }
+function loadPdfJs(){ if(window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    s.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; res(pdfjsLib); }; s.onerror = rej; document.head.appendChild(s); }); }
+async function openPdf(uid){
+  if(pdfCache[uid]) return pdfCache[uid];
+  const info = pdfInfo(uid); if(!info) return null;
+  const lib = await loadPdfJs();
+  let src;
+  if(info.kind === 'file'){ const blob = await getPdf(uid); if(!blob) return null; src = {data: new Uint8Array(await blob.arrayBuffer())}; }
+  else src = {url: info.url};
+  const doc = await lib.getDocument(src).promise; pdfCache[uid] = doc; return doc;
+}
+
+/* ---------- 슬라이드 그리기 ---------- */
+function slideHtml(u, s, i){
+  const pg = `<div class="pg">교과서 ${esc(s.page)}쪽 · ${i + 1} / ${u.slides.length}</div>`;
+  const eb = `<div class="s-eyebrow">${esc(u.id)} · ${esc(u.title)}</div>`;
+  if(s.type === 'cover') return `<div class="slide cover">${eb}<h2>${esc(s.title)}</h2><p class="lead">${esc(s.lead)}</p>${pg}</div>`;
+  if(s.type === 'text') return `<div class="slide">${eb}<h2>${esc(s.title)}</h2><p class="lead">${esc(s.lead)}</p><ul>${s.bullets.map(b => `<li>${esc(b)}</li>`).join('')}</ul>${pg}</div>`;
+  if(s.type === 'grid') return `<div class="slide">${eb}<h2>${esc(s.title)}</h2><div class="sgrid">${s.items.map(([a, b]) => `<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div>${pg}</div>`;
+  if(s.type === 'flow') return `<div class="slide">${eb}<h2>${esc(s.title)}</h2><div class="flow">${s.steps.map(([a, b], k) => `<div><em>STEP ${k + 1}</em><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div>${pg}</div>`;
+  return `<div class="slide think">${eb}<h2>${esc(s.title)}</h2><p class="lead">${esc(s.lead)}</p><div class="ask">💡 ${esc(s.ask)}</div>${pg}</div>`;
+}
+async function drawPdfPage(){
+  const cv = document.getElementById('pdfCanvas'); if(!cv || !C) return;
+  try{ const doc = await openPdf(C.unitId); const p = await doc.getPage(C.slide + 1); const vp = p.getViewport({scale: 2});
+    cv.width = vp.width; cv.height = vp.height; await p.render({canvasContext: cv.getContext('2d'), viewport: vp}).promise; }
+  catch(e){ C.pdfFail = true; C.usePdf = false; render(); toast('PDF를 불러오지 못해 기본 슬라이드로 보여 줄게요'); }
+}
+
+/* ---------- AI 도우미 (교과서 범위 안에서만) ---------- */
+function aiMode(){ return isRemote() && C.cfg.ai ? 'AI' : 'LOCAL'; }
+function slideText(u, s){ if(!s) return '';
+  const parts = [s.title, s.lead || ''];
+  if(s.bullets) parts.push(...s.bullets); if(s.items) parts.push(...s.items.map(([a, b]) => `${a}: ${b}`));
+  if(s.steps) parts.push(...s.steps.map(([a, b], k) => `${k + 1}단계 ${a}: ${b}`)); if(s.ask) parts.push('생각해 보기: ' + s.ask);
+  if(s.help) parts.push(...Object.entries(s.help).map(([k, v]) => `용어 ${k}: ${v}`));
+  return parts.filter(Boolean).join('\n') + `\n(교과서 ${s.page}쪽)`; }
+function unitContext(u){ return `단원: ${u.id} ${u.title} (${u.major} ${u.majorName}, 교과서 ${u.pages}쪽)\n학습 목표:\n- ${u.goals.join('\n- ')}\n핵심 키워드: ${u.keywords.join(', ')}\n\n` +
+  u.slides.map((s, i) => `[슬라이드 ${i + 1}]\n${slideText(u, s)}`).join('\n\n'); }
+function localHelp(u, idx, q){
+  const nq = norm(q); const cur = u.slides[Math.min(idx, u.slides.length - 1)];
+  let best = null;
+  u.slides.forEach((s, i) => {
+    const pairs = [[s.title, s.lead || s.title]];
+    (s.items || []).forEach(([a, b]) => pairs.push([a, `${a}: ${b}`]));
+    (s.steps || []).forEach(([a, b]) => pairs.push([a, `${a}: ${b}`]));
+    Object.entries(s.help || {}).forEach(([k, v]) => pairs.push([k, `${k}: ${v}`]));
+    (s.bullets || []).forEach(b => { const k = b.split(':')[0]; if(k.length <= 12) pairs.push([k, b]); });
+    pairs.forEach(([term, text]) => { const t = norm(term); if(t.length >= 2 && nq.includes(t)){ const score = t.length + (s.help && s.help[term] ? 3 : 0); if(!best || score > best.score) best = {score, text, s, i}; } });
+  });
+  if(!best) u.keywords.forEach(k => { if(!best && nq.includes(norm(k))){ const i = u.slides.findIndex(s => norm(slideText(u, s)).includes(norm(k))); if(i >= 0) best = {score:1, text:`'${k}'은(는) 이 단원의 핵심 키워드예요. 슬라이드 ${i + 1} 「${u.slides[i].title}」에서 자세히 볼 수 있어요.`, s:u.slides[i], i}; } });
+  if(best) return `${best.text}\n\n📖 슬라이드 ${best.i + 1} 「${best.s.title}」 · 교과서 ${best.s.page}쪽`;
+  const point = cur.items ? `${cur.items[0][0]}: ${cur.items[0][1]}` : cur.steps ? `${cur.steps[0][0]}: ${cur.steps[0][1]}` : cur.bullets ? cur.bullets[0] : (cur.lead || cur.title);
+  const ask = cur.ask || `「${cur.title}」에서 가장 중요한 낱말은 무엇일까요?`;
+  return `그건 오늘 공부 범위 밖이라 답하기 어려워요. 지금 보고 있는 슬라이드로 돌아가 볼까요?\n\n「${cur.title}」의 핵심: ${point}\n\n💡 생각해 보기: ${ask}\n(이 단원에서 물어볼 수 있는 말: ${u.keywords.slice(0, 4).join(', ')})`;
+}
+async function askHelper(){
+  const q = ((document.getElementById('aiQ') || {}).value || '').trim(); if(!q){ toast('물어볼 내용을 적어 주세요'); return; }
+  const u = unit(C.unitId); const list = C.chat[u.id]; const idx = C.usePdf ? 0 : C.slide;
+  const cur = u.slides[Math.min(idx, u.slides.length - 1)];
+  list.push({role:'user', text:q}); V.thinking = true; render();
+  let answer, mode = 'LOCAL';
+  if(aiMode() === 'AI'){
+    try{ const r = await api({action:'ask', code:C.code, no:C.no, unitId:u.id, slide:C.slide + 1, question:q, context:unitContext(u), slideText:slideText(u, cur), history:list.slice(0, -1).slice(-6)});
+      answer = r.answer; mode = 'AI'; }
+    catch(e){ if(e.data && e.data.noKey) C.cfg.ai = false; answer = (e.data && /횟수/.test(e.data.error || '')) ? e.data.error : localHelp(u, idx, q); }
+  } else answer = localHelp(u, idx, q);
+  list.push({role:'assistant', text:answer}); V.thinking = false;
+  if(mode === 'LOCAL'){ S.chats.push({id:'c' + Date.now(), no:C.no, unitId:u.id, slide:C.slide + 1, q, a:answer, mode:'교과서 도우미', time:now()}); save(); }
+  render(); const log = document.getElementById('chatLog'); if(log) log.scrollTop = log.scrollHeight;
+  const inp = document.getElementById('aiQ'); if(inp) inp.focus();
+}
+
+/* ---------- 학생 화면 ---------- */
+function topbar(right){ return `<div class="topbar"><div class="brand"><div class="brand-mark">${ICON.logo}</div><div>${APP_NAME}<small>CLASS-ON · SELF STUDY</small></div></div><div style="display:flex;gap:8px;align-items:center">${right || ''}</div></div>`; }
+function timerPill(){ if(!C || !C.startedAt) return '';
+  const left = Math.max(0, mins() * 60 - Math.floor((Date.now() - C.startedAt) / 1000));
+  return `<span class="pill timer ${left < 600 ? 'warn' : ''}" id="timer">⏱ ${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}</span>`; }
+function studentTop(){ return topbar(`${timerPill()}<span class="pill gray">${esc(C.no)}번</span><button class="pill" data-a="logout">나가기</button>`); }
+
+function viewEntry(){
+  return `<div class="wrap" style="max-width:760px">${topbar('<span class="pill">학생 수업 입장</span>')}
+  <div class="hero"><div class="eyebrow">오늘의 수업 · 기술</div><h1>${esc(APP_NAME)}</h1><p>선생님이 없어도 괜찮아요. 원하는 단원을 골라 슬라이드로 공부하고, AI 도우미에게 묻고, 형성평가로 확인해요.</p>
+  <div class="chips"><span>기술의 세계 8개 단원</span><span>AI 도우미</span><span>형성평가 즉시 확인</span></div></div>
+  <div class="card"><h2>수업에 참여할게요</h2><p class="desc">이름은 받지 않아요. 번호와 본인이 정한 숫자 4자리만 입력하세요.</p>
+  <div class="field"><label>수업 코드</label><input class="input" id="eCode" inputmode="numeric" maxlength="6" placeholder="기술 선생님이 알려 준 6자리" value="${esc(V.eCode || '')}"></div>
+  <div class="field"><label>내 학생 번호</label><input class="input" id="eNo" inputmode="numeric" placeholder="예: 15"></div>
+  <div class="field"><label>내 4자리 비밀번호</label><input class="input" id="ePin" type="password" inputmode="numeric" maxlength="4" placeholder="숫자 4자리"></div>
+  ${V.err ? `<div class="err">${esc(V.err)}</div>` : ''}
+  <button class="btn block" style="margin-top:18px" data-a="enter" ${V.busy ? 'disabled' : ''}>${V.busy ? '확인하는 중…' : '수업 입장하기'}</button>
+  <div class="note">수업 코드는 기술 선생님께 받아서 입력하세요.</div>
+  <button class="btn ghost block" style="margin-top:12px" data-a="toTeacher">교사 모드로 접속 →</button></div></div>`;
+}
+function myRecords(uid){ return S.records.filter(r => r.no === C.no && (!uid || r.unitId === uid)); }
+function viewUnits(){
+  const majors = [...new Set(UNITS.map(u => u.major))];
+  const mine = S.questions.filter(q => q.no === C.no);
+  return `<div class="wrap">${studentTop()}
+  <div class="hero"><div class="eyebrow">오늘은 자율학습</div><h1>원하는 단원을 골라요</h1><p>슬라이드 학습 → 질문하기 → 형성평가 → 스스로 체크까지 마치면 학습 결과 카드가 나와요.</p>
+  <div class="chips"><span>① 슬라이드 공부</span><span>② 질문하기</span><span>③ 형성평가 확인</span><span>④ 결과 카드</span></div></div>
+  <div class="grid-2"><div>${majors.map(m => { const list = UNITS.filter(u => u.major === m);
+    return `<div class="major"><h3>${majorTag(list[0])}</h3><div class="units">${list.map(u => { const open = unitOpen(u.id); const done = myRecords(u.id).length;
+      return `<button class="unit" data-a="pick" data-id="${u.id}" ${open ? '' : 'disabled'}>${done ? '<span class="done">✓ 완료</span>' : ''}<div class="code">${u.id} · 교과서 ${u.pages}쪽</div><h4>${esc(u.title)}</h4>
+      <div class="meta">${open ? `${pdfInfo(u.id) ? 'PDF 슬라이드' : `슬라이드 ${u.slides.length}장`} · 형성평가 ${u.quiz.length}문항` : '선생님이 아직 열지 않았어요'}</div>
+      <div class="kw">${u.keywords.slice(0, 4).map(k => `<span>#${esc(k)}</span>`).join('')}</div></button>`; }).join('')}</div></div>`; }).join('')}</div>
+  <div class="card side-card"><h3>📮 내 질문과 답변</h3>${mine.length ? mine.slice().reverse().map(q => `<div class="msg"><div class="where">${q.unitId} · 슬라이드 ${q.slide} · ${esc(q.time)}</div><p>${esc(q.text)}</p>${q.reply ? `<div class="reply"><b>선생님</b> ${esc(q.reply)}</div>` : '<div class="where">선생님이 돌아오면 답변해 주세요</div>'}</div>`).join('') : '<p class="desc">공부하다 궁금한 점은 슬라이드 아래 [질문하기]로 남겨요.</p>'}</div></div></div>`;
+}
+function viewStudy(){
+  const u = unit(C.unitId); const usePdf = C.usePdf;
+  const total = usePdf ? C.pdfPages : u.slides.length;
+  const seen = C.seen.size; const pct = Math.round(seen / total * 100); const can = seen >= Math.ceil(total * 0.8);
+  const s = u.slides[Math.min(C.slide, u.slides.length - 1)];
+  const help = (!usePdf && s.help) ? s.help : null;
+  return `<div class="wrap">${studentTop()}
+  <div class="grid-2"><div class="card" style="padding:0;overflow:hidden">
+    <div class="viewer-head"><div><strong>${u.id} ${esc(u.title)}</strong><small>${usePdf ? '선생님이 올린 PDF 슬라이드' : '기본 슬라이드'} · 교과서 ${u.pages}쪽</small></div>
+    <div class="nav-btns"><button class="icon-btn" data-a="prev" ${C.slide === 0 ? 'disabled' : ''} aria-label="이전">‹</button><span>${String(C.slide + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}</span><button class="icon-btn" data-a="next" ${C.slide >= total - 1 ? 'disabled' : ''} aria-label="다음">›</button></div></div>
+    <div class="stage">${usePdf ? '<canvas id="pdfCanvas"></canvas>' : slideHtml(u, s, C.slide)}</div>
+    <div class="progress" style="border-radius:0"><i style="width:${pct}%"></i></div>
+    <div class="viewer-foot"><button class="btn soft sm" data-a="help">📘 도움말</button><button class="btn soft sm" data-a="ask">✋ 질문하기</button>
+      ${pdfInfo(u.id) && !C.pdfFail ?`<button class="btn ghost sm" data-a="togglePdf">${usePdf ? '기본 슬라이드 보기' : 'PDF 슬라이드 보기'}</button>` : ''}
+      <span style="flex:1"></span><span class="desc" style="margin:0">${seen}/${total}장 봤어요</span>
+      <button class="btn sm" data-a="startQuiz" ${can ? '' : 'disabled'} title="슬라이드를 80% 이상 보면 열려요">형성평가 시작 →</button></div></div>
+  <div><div class="card side-card"><h3>🎯 학습 목표</h3>${u.goals.map(g => `<div class="goal">${esc(g)}</div>`).join('')}<div class="kw">${u.keywords.map(k => `<span>#${esc(k)}</span>`).join('')}</div></div>
+  <div class="card side-card" style="margin-top:12px" id="aiCard"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h3 style="margin:0">🤖 AI 도우미</h3><span class="tag ${aiMode() === 'AI' ? 'M5' : 'gray'}">${aiMode() === 'AI' ? 'AI 연결됨' : '교과서 도우미'}</span></div>
+    ${help ? Object.entries(help).map(([k, v]) => `<div class="help-box"><b>${esc(k)}</b><br>${esc(v)}</div>`).join('') : ''}
+    <div class="chat" id="chatLog">${(C.chat[u.id] || []).length ? C.chat[u.id].map(m => `<div class="bubble ${m.role}">${esc(m.text)}</div>`).join('') : `<div class="bubble assistant">이 단원(${esc(u.title)}) 안에서 궁금한 걸 물어보세요. 예: "${esc(u.keywords[0])}가 뭐예요?"</div>`}${V.thinking ? '<div class="bubble assistant">생각하는 중…</div>' : ''}</div>
+    <div class="file-row"><input class="input" id="aiQ" placeholder="이 단원에 대해 물어보기" maxlength="300" ${V.thinking ? 'disabled' : ''}><button class="btn sm" data-a="aiAsk" ${V.thinking ? 'disabled' : ''}>묻기</button></div>
+    <p class="desc" style="margin-top:8px">교과서 범위 밖 질문에는 답하지 않고 슬라이드로 안내해요. 선생님께 직접 묻고 싶으면 [질문하기]!</p></div>
+  <button class="btn ghost block" style="margin-top:12px" data-a="toUnits">← 단원 다시 고르기</button></div></div></div>`;
+}
+function viewQuiz(){
+  const u = unit(C.unitId); const list = C.retry ? C.retryList : u.quiz.map((_, i) => i);
+  const qi = list[C.qPos]; const q = u.quiz[qi]; const a = C.cur || {};
+  let body = '';
+  if(q.type === '선택형') body = q.options.map((o, k) => { let cls = '';
+    if(a.checked){ if(k === q.answer) cls = 'right'; else if(k === a.val) cls = 'wrong'; } else if(a.val === k) cls = 'sel';
+    return `<button class="opt ${cls}" data-a="opt" data-k="${k}" ${a.checked ? 'disabled' : ''}><span class="n">${k + 1}</span>${esc(o)}</button>`; }).join('');
+  else if(q.type === '단답형') body = `<input class="input" id="shortAns" placeholder="정답을 입력하세요" value="${esc(a.val || '')}" ${a.checked ? 'disabled' : ''}>`;
+  else body = `<textarea class="input" id="essayAns" placeholder="나의 생각과 근거를 2~3문장으로 써요" ${a.checked ? 'disabled' : ''}>${esc(a.val || '')}</textarea>`;
+  let fb = '';
+  if(a.checked){ if(q.type === '서술형') fb = `<div class="fb wait"><b>📝 제출했어요</b>서술형은 선생님이 돌아와서 확인하고 코멘트를 남겨요.<br><span class="page">관련 내용: 교과서 ${esc(q.page)}쪽</span></div>`;
+    else fb = `<div class="fb ${a.ok ? 'ok' : 'no'}"><b>${a.ok ? '✓ 정답이에요!' : '✕ 아쉬워요'}</b>${a.ok ? '' : `정답: <b style="display:inline;font-size:inherit">${esc(q.type === '선택형' ? `${q.answer + 1}. ${q.options[q.answer]}` : q.answer)}</b><br>`}${esc(q.explain || '')}<br><span class="page">📖 교과서 ${esc(q.page)}쪽${a.ok ? '' : '을 다시 보세요'}</span></div>`; }
+  const last = C.qPos === list.length - 1;
+  return `<div class="wrap">${studentTop()}<div class="card q-card">
+  <div style="display:flex;justify-content:space-between;align-items:center"><span class="q-type">${C.retry ? '🔁 틀린 문제 다시 풀기 (점수에 반영 안 돼요)' : `형성평가 · ${u.id} ${esc(u.title)}`}</span><span class="desc" style="margin:0">${C.qPos + 1} / ${list.length}</span></div>
+  <div class="progress" style="margin-top:12px"><i style="width:${(C.qPos + (a.checked ? 1 : 0)) / list.length * 100}%"></i></div>
+  <div style="margin-top:20px"><span class="tag gray">${q.type}</span></div><div class="q-text">${esc(q.q)}</div>${body}${fb}
+  <div class="q-foot"><span class="desc" style="margin:0">${q.type === '서술형' ? '서술형은 점수에 넣지 않아요' : '제출하면 바로 정답과 해설이 나와요'}</span>
+  ${a.checked ? `<button class="btn" data-a="nextQ">${last ? (C.retry ? '스스로 체크하러 가기 →' : '결과 보기 →') : '다음 문제 →'}</button>` : `<button class="btn" data-a="checkQ">${q.type === '서술형' ? '제출하기' : '정답 확인'}</button>`}</div></div></div>`;
+}
+function scoreInfo(){ const u = unit(C.unitId); const auto = u.quiz.filter(q => q.type !== '서술형').length;
+  const correct = Object.entries(C.answers).filter(([i, a]) => u.quiz[i].type !== '서술형' && a.ok).length;
+  const score = auto ? Math.round(correct / auto * 100) : 0;
+  const badge = score >= 80 ? '완벽 이해 🏅' : score >= 60 ? '조금만 더 👍' : '다시 도전 💪';
+  const wrong = Object.entries(C.answers).filter(([i, a]) => u.quiz[i].type !== '서술형' && !a.ok).map(([i]) => u.quiz[i]);
+  return {auto, correct, score, badge, wrong}; }
+function viewQuizDone(){
+  const u = unit(C.unitId); const s = scoreInfo();
+  return `<div class="wrap">${studentTop()}<div class="card q-card" style="text-align:center;padding:36px">
+  <div class="q-type">형성평가 결과</div><div style="font:800 54px Manrope,sans-serif;letter-spacing:-2px;margin:8px 0 0;color:var(--blue)">${s.score}<span style="font-size:20px">점</span></div>
+  <p style="font-weight:800;font-size:18px">${s.badge}</p><p class="desc">${s.auto}문항 중 ${s.correct}개 정답 · 서술형은 선생님 확인 예정</p>
+  ${s.wrong.length ? `<div class="note" style="text-align:left">📖 다시 볼 곳: ${s.wrong.map(q => `교과서 ${esc(q.page)}쪽`).filter((v, i, arr) => arr.indexOf(v) === i).join(', ')}</div>` : ''}
+  <div style="display:flex;gap:8px;justify-content:center;margin-top:20px;flex-wrap:wrap">
+  ${s.wrong.length ? '<button class="btn ghost" data-a="retry">🔁 틀린 문제 다시 풀기</button>' : ''}${s.score < 60 ? '<button class="btn ghost" data-a="reStudy">슬라이드 다시 보기</button>' : ''}<button class="btn" data-a="toCheck">스스로 체크하기 →</button></div></div></div>`;
+}
+function viewCheck(){
+  const u = unit(C.unitId);
+  return `<div class="wrap">${studentTop()}<div class="card q-card"><div class="q-type">마무리 · ${u.id} ${esc(u.title)}</div><h2 style="margin:6px 0 4px">스스로 체크하기</h2><p class="desc">교과서 중단원 마무리의 질문이에요. ○ 잘 알아요 · △ 조금 헷갈려요 · ✕ 모르겠어요</p>
+  <div style="margin-top:12px">${u.selfCheck.map(([t, p], i) => `<div class="sc-row"><div><p>${esc(t)}</p><small>교과서 ${esc(p)}쪽</small></div><div class="ox">${['○', '△', '✕'].map(m => `<button class="${C.self[i] === m ? 'on' : ''}" data-a="self" data-i="${i}" data-m="${m}">${m}</button>`).join('')}</div></div>`).join('')}</div>
+  <h2 style="margin:26px 0 4px">수업성찰</h2>
+  <div class="field"><label>오늘 새롭게 알게 된 것</label><textarea class="input" id="ref1" placeholder="한두 문장으로 써요">${esc(C.ref1 || '')}</textarea></div>
+  <div class="field"><label>어려웠던 점이나 더 알고 싶은 것</label><textarea class="input" id="ref2" placeholder="선생님께 전달돼요">${esc(C.ref2 || '')}</textarea></div>
+  ${V.err ? `<div class="err">${esc(V.err)}</div>` : ''}
+  <button class="btn block" style="margin-top:18px" data-a="finish">학습 결과 카드 만들기 ✨</button></div></div>`;
+}
+function viewResult(){
+  const r = S.records.find(x => x.id === C.recordId); const u = unit(r.unitId);
+  const qs = S.questions.filter(q => q.no === r.no && q.unitId === r.unitId);
+  return `<div class="wrap">${studentTop()}<div class="card result">
+  <div class="result-top"><small>기술 자율 학습 앱 · 학습 결과 카드</small><h2>${u.id} ${esc(u.title)}</h2><div style="font-size:13px;opacity:.9">${esc(r.no)}번 · ${esc(r.date)} · 학습 시간 ${r.minutes}분 · 교과서 ${u.pages}쪽</div>
+  <div class="score"><b>${r.score}</b><span>점</span></div><span class="badge">${r.badge}</span></div>
+  <dl class="result-body">
+  <div class="r-row"><dt>슬라이드</dt><dd>${r.seen} / ${r.total}장 학습</dd></div>
+  <div class="r-row"><dt>형성평가</dt><dd>${r.auto}문항 중 ${r.correct}개 정답 (첫 시도 기준)</dd></div>
+  <div class="r-row"><dt>다시 볼 곳</dt><dd>${r.review.length ? esc(r.review.join(', ')) : '없어요. 훌륭해요!'}</dd></div>
+  <div class="r-row"><dt>서술형</dt><dd>${esc(r.essay || '-')}<br><small style="color:var(--muted)">선생님 확인 예정</small></dd></div>
+  <div class="r-row"><dt>스스로 체크</dt><dd>${u.selfCheck.map(([t], i) => `${esc(t.replace(/할 수 있는가\?|있는가\?/, ''))} <b>${r.self[i] || '-'}</b>`).join('<br>')}</dd></div>
+  <div class="r-row"><dt>수업성찰</dt><dd>${esc(r.ref1)}<br><span style="color:var(--sub)">${esc(r.ref2)}</span></dd></div>
+  <div class="r-row"><dt>남긴 질문</dt><dd>${qs.length ? qs.map(q => `슬라이드 ${q.slide} · ${esc(q.text)}`).join('<br>') : '없음'}</dd></div></dl></div>
+  <div class="no-print" style="display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap"><button class="btn ghost" data-a="print">🖨 인쇄 / PDF 저장</button><button class="btn" data-a="toUnits">다른 단원 공부하기 →</button></div></div>`;
+}
+
+/* ---------- 교사 화면 ---------- */
+function viewTeacherLogin(){
+  return `<div class="wrap" style="max-width:520px">${topbar('<span class="pill">교사 모드</span>')}<div class="card"><h2>교사 모드 접속</h2><p class="desc">기술 선생님만 접속할 수 있어요.</p>
+  <div class="field"><label>교사 비밀번호</label><input class="input" id="tPw" type="password" placeholder="비밀번호"></div>${V.err ? `<div class="err">${esc(V.err)}</div>` : ''}
+  <button class="btn block" style="margin-top:16px" data-a="tLogin">접속하기</button><button class="btn ghost block" style="margin-top:10px" data-a="toEntry">← 학생 화면으로</button></div></div>`;
+}
+function unitStats(uid){ const rs = S.records.filter(r => r.unitId === uid); return {n: rs.length, avg: rs.length ? Math.round(rs.reduce((a, r) => a + r.score, 0) / rs.length) : 0, q: S.questions.filter(q => q.unitId === uid).length}; }
+function viewTeacher(){
+  const unanswered = S.questions.filter(q => !q.reply).length;
+  const nav = [['units', '📚 기술 단원'], ['inbox', '📮 질문 우편함', unanswered], ['records', '📈 학습 기록'], ['chats', '🤖 AI 도우미 대화'], ['settings', '⚙️ 수업 설정']];
+  const syncBar = `<div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap">${teacherReady() ? `<span class="tag M6">시트 연동됨</span><span class="desc" style="margin:0">마지막 동기화 ${esc(S.lastSync || '-')}</span><button class="btn soft sm" data-a="pull">↻ 지금 가져오기</button>` : '<span class="tag gray">시트 연동 안 됨 · 이 기기 기록만 보여요</span>'}</div>`;
+  let main = '';
+  if(V.tab === 'units') main = `<div class="page-eyebrow">SLIDE LIBRARY</div><h1 class="page-title">기술 단원 슬라이드</h1><p class="page-desc">단원마다 PDF 슬라이드를 올리거나 공유 링크를 넣으세요. 올리지 않은 단원은 기본 슬라이드로 공부해요. 스위치를 끄면 학생에게 보이지 않아요.</p>
+  <div class="t-units">${UNITS.map(u => { const st = unitStats(u.id); const p = S.pdf[u.id];
+    return `<div class="card t-unit"><div style="display:flex;justify-content:space-between;align-items:center">${majorTag(u)}<button class="switch ${S.open[u.id] ? 'on' : ''}" data-a="toggleOpen" data-id="${u.id}" aria-label="학생에게 열기"></button></div>
+    <h4>${u.id} ${esc(u.title)}</h4><div class="desc">교과서 ${u.pages}쪽 · 기본 슬라이드 ${u.slides.length}장 · 문항 ${u.quiz.length}개</div>
+    <div class="row"><span>${p ? `<span class="tag M5">PDF</span> ${esc(p.name)}` : '<span class="tag gray">PDF 없음 · 기본 슬라이드 사용</span>'}</span>${p ? `<button class="btn ghost sm" data-a="delPdf" data-id="${u.id}">삭제</button>` : ''}</div>
+    <div class="file-row"><label class="btn soft sm" style="flex:none">PDF 올리기<input type="file" accept="application/pdf" hidden data-upload="${u.id}"></label><input class="input" placeholder="또는 PDF 공유 링크(URL)" id="url-${u.id}"><button class="btn ghost sm" data-a="saveUrl" data-id="${u.id}">저장</button></div>
+    <div class="stat"><div><b>${st.n}</b><span>학습 완료</span></div><div><b>${st.n ? st.avg : '-'}</b><span>평균 점수</span></div><div><b>${st.q}</b><span>질문</span></div></div></div>`; }).join('')}</div>`;
+  if(V.tab === 'inbox') main = `<div class="page-eyebrow">INBOX</div><h1 class="page-title">질문 우편함</h1><p class="page-desc">학생이 슬라이드를 보다 남긴 질문이에요. 단원과 슬라이드 번호가 함께 와요.</p>
+  ${syncBar}<div class="card">${S.questions.length ? S.questions.slice().reverse().map(q => `<div class="msg"><div class="who">${q.anonymous ? '익명 학생' : `학생 ${esc(q.no)}`} <span class="tag ${q.scope === '전체 질문' ? 'M5' : 'gray'}">${esc(q.scope)}</span> ${q.reply ? '<span class="tag M6">답변 완료</span>' : '<span class="tag M4">답변 대기</span>'}</div>
+  <p>${esc(q.text)}</p><div class="where">${q.unitId} ${esc(unit(q.unitId).title)} · 슬라이드 ${q.slide} · ${esc(q.time)}</div>
+  ${q.reply ? `<div class="reply"><b>내 답변</b> ${esc(q.reply)}</div>` : `<div class="file-row"><input class="input" id="rep-${q.id}" placeholder="답변을 입력하세요"><button class="btn sm" data-a="reply" data-id="${q.id}">답변</button></div>`}</div>`).join('') : '<div class="empty">아직 도착한 질문이 없어요.</div>'}</div>`;
+  if(V.tab === 'records') main = `<div class="page-eyebrow">RECORDS</div><h1 class="page-title">학습 기록</h1><p class="page-desc">학생별로 어떤 단원을, 얼마나, 어떻게 공부했는지 확인해요.</p>
+  ${syncBar}<div style="margin-bottom:12px"><button class="btn soft sm" data-a="csv">⬇ 엑셀(CSV)로 저장</button></div>
+  <div class="card" style="padding:8px 14px;overflow:auto">${S.records.length ? `<table><thead><tr><th>번호</th><th>단원</th><th>점수</th><th>시간</th><th>슬라이드</th><th>다시 볼 곳</th><th>서술형</th><th>성찰</th><th>날짜</th></tr></thead><tbody>${S.records.slice().reverse().map(r => `<tr><td><b>${esc(r.no)}</b></td><td>${r.unitId}</td><td><b>${r.score}</b><br><small>${esc(r.badge)}</small></td><td>${r.minutes}분</td><td>${r.seen}/${r.total}</td><td>${esc(r.review.join(', ') || '-')}</td><td style="max-width:220px">${esc(r.essay || '-')}</td><td style="max-width:220px">${esc(r.ref1)}<br><small>${esc(r.ref2)}</small></td><td>${esc(r.date)}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">아직 학습 기록이 없어요.</div>'}</div>`;
+  if(V.tab === 'chats') main = `<div class="page-eyebrow">AI HELPER LOG</div><h1 class="page-title">AI 도우미 대화</h1><p class="page-desc">학생이 AI 도우미에게 무엇을 물었고 어떤 답을 받았는지 확인해요. 범위 밖 질문은 슬라이드로 안내됐는지 살펴보세요.</p>
+  ${syncBar}<div class="card">${S.chats.length ? S.chats.slice().reverse().slice(0, 200).map(c => `<div class="msg"><div class="who">학생 ${esc(c.no)} <span class="tag ${c.mode === 'AI' ? 'M5' : 'gray'}">${esc(c.mode === 'AI' ? 'AI' : '교과서 도우미')}</span></div><p>Q. ${esc(c.q)}</p><div class="reply">${esc(c.a)}</div><div class="where">${c.unitId} · 슬라이드 ${c.slide} ${c.time ? '· ' + esc(c.time) : ''}</div></div>`).join('') : '<div class="empty">아직 도우미 대화가 없어요.</div>'}</div>`;
+  if(V.tab === 'settings') main = `<div class="page-eyebrow">SETTINGS</div><h1 class="page-title">수업 설정</h1><p class="page-desc">수업 코드는 학생 입장 화면에 보이지 않아요. 기술 선생님만 이 화면에서 확인하고 학생(또는 보강 선생님)에게 알려 주세요.</p>
+  <div class="card" style="max-width:600px"><h2>🔑 수업 코드 공유</h2><div class="code-box" style="margin-top:12px"><b>${V.showCode ? esc(S.code) : '••••••'}</b><span style="flex:1"></span><button class="btn ghost sm" data-a="toggleCode">${V.showCode ? '가리기' : '보기'}</button><button class="btn soft sm" data-a="copyCode">복사</button><button class="btn ghost sm" data-a="newCode">새 코드</button></div>
+  <p class="desc" style="margin-top:8px">코드는 평소에 가려져 있어요. 화면을 띄운 채 [보기]를 누르지 않도록 주의하세요. 발표 시범용 코드는 이 기기 안에서만 동작하고 기록이 시트로 가지 않아요.</p></div>
+  <div class="card" style="max-width:600px;margin-top:14px"><h2>🔗 구글 시트 연동</h2><p class="desc">apps-script_기술자율학습.gs 맨 위 설치 순서대로 웹 앱을 배포한 뒤 입력하세요. ${V.ping ? `<br><b>연결됨</b> · 기록 ${V.ping.counts.records} · 질문 ${V.ping.counts.questions} · AI ${V.ping.ai ? '사용 가능' : '키 없음'} · <a href="${esc(V.ping.sheetUrl)}" target="_blank" rel="noopener">시트 열기</a>` : ''}</p>
+  <div class="field"><label>웹 앱 주소 (…/exec)</label><input class="input" id="syUrl" value="${esc(S.sync.url || SYNC.url)}" placeholder="https://script.google.com/macros/s/…/exec"></div>
+  <div class="field"><label>학생 열쇠 (STUDENT_TOKEN)</label><input class="input" id="syStu" value="${esc(S.sync.studentToken || SYNC.studentToken)}"></div>
+  <div class="field"><label>교사 열쇠 (TEACHER_TOKEN · 이 기기에만 저장)</label><input class="input" id="syTea" type="password" placeholder="${S.sync.teacherToken ? '저장됨 (바꿀 때만 입력)' : '교사 열쇠'}"></div>
+  <button class="btn" style="margin-top:16px" data-a="saveSync">저장하고 연결 확인</button>
+  <div class="note">학생 기기에서 따로 설정하지 않으려면 HTML 파일 위쪽 <b>SYNC</b>에 웹 앱 주소와 학생 열쇠를 넣어 배포하세요. 교사 열쇠와 API 키는 절대 넣지 마세요.</div></div>
+  <div class="card" style="max-width:600px;margin-top:14px"><h2>수업 정보</h2><div class="field"><label>수업 이름</label><input class="input" id="sName" value="${esc(S.className)}"></div>
+  <div class="field"><label>수업 코드 (6자리 숫자)</label><input class="input" id="sCode" type="password" value="${esc(S.code)}" maxlength="6" autocomplete="off"></div>
+  <div class="field"><label>수업 시간 (분)</label><input class="input" id="sMin" type="number" min="10" max="120" value="${S.minutes}"></div>
+  <div class="field"><label>교사 비밀번호 바꾸기 (비워 두면 그대로)</label><input class="input" id="sPw" type="password"></div>
+  <button class="btn" style="margin-top:18px" data-a="saveSettings">저장하기</button>
+  <div class="note">학생 기록과 질문은 이 브라우저에 저장돼요. 학기가 끝나면 아래 버튼으로 지워 주세요.</div><button class="btn ghost sm" style="margin-top:10px" data-a="wipe">학습 기록·질문 모두 지우기</button></div>`;
+  return `<div class="app"><aside class="sidebar"><div class="brand"><div class="brand-mark">${ICON.logo}</div><div>${APP_NAME}<small>CLASS-ON · TEACHER</small></div></div>
+  <div class="side-label">수업 공간</div><nav class="nav">${nav.map(([k, l, c]) => `<button class="${V.tab === k ? 'active' : ''}" data-a="tab" data-id="${k}">${l}${c ? `<span class="count">${c}</span>` : ''}</button>`).join('')}</nav>
+  <div class="side-spacer"></div><div class="note" style="margin:0 0 10px">${esc(S.className)}<br><button class="btn ghost sm" style="padding:4px 8px;margin-top:6px" data-a="copyCode">수업 코드 복사</button></div><button class="btn ghost sm" data-a="toEntry">학생 화면 보기 →</button></aside>
+  <main class="main">${main}</main></div>`;
+}
+
+function viewModal(){
+  if(!V.modal) return '';
+  if(V.modal === 'ask'){ const m = V.ask;
+    return `<div class="modal-bg" data-a="closeModal"><div class="modal" data-stop><h2>✋ 질문하기</h2><p class="desc">${C.unitId} · 슬라이드 ${C.slide + 1}에 대한 질문으로 보내져요. 선생님이 돌아오면 답변해 주세요.</p>
+    <div class="field"><textarea class="input" id="qText" placeholder="궁금한 점을 적어요">${esc(m.text || '')}</textarea></div>
+    <div class="field"><div class="seg"><button class="${m.scope === '전체 질문' ? 'on' : ''}" data-a="scope" data-id="전체 질문">전체 질문</button><button class="${m.scope === '개별 질문' ? 'on' : ''}" data-a="scope" data-id="개별 질문">개별 질문</button></div></div>
+    <label class="check"><input type="checkbox" id="qAnon" ${m.anon ? 'checked' : ''}> 익명으로 보내기</label>
+    <div style="display:flex;gap:8px;margin-top:18px"><button class="btn ghost" style="flex:1" data-a="closeModal">취소</button><button class="btn" style="flex:2" data-a="sendQ">질문 보내기</button></div></div></div>`; }
+  return '';
+}
+
+function render(){
+  if(V.view === 'study' || V.view === 'quiz'){ if(document.getElementById('qText')) V.ask && (V.ask.text = document.getElementById('qText').value); }
+  const views = {entry: viewEntry, units: viewUnits, study: viewStudy, quiz: viewQuiz, quizDone: viewQuizDone, check: viewCheck, result: viewResult, teacherLogin: viewTeacherLogin, teacher: viewTeacher};
+  document.getElementById('root').innerHTML = views[V.view]() + viewModal() + (V.toast ? `<div class="toast">${esc(V.toast)}</div>` : '');
+  if(V.view === 'study' && C.usePdf) drawPdfPage();
+}
+
+/* ---------- 동작 ---------- */
+function startTimer(){ clearInterval(timerId); timerId = setInterval(() => { const t = document.getElementById('timer'); if(!t || !C) return;
+  const left = Math.max(0, mins() * 60 - Math.floor((Date.now() - C.startedAt) / 1000));
+  t.textContent = `⏱ ${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`; t.classList.toggle('warn', left < 600);
+  if(left === 600 && !C.warned35){ C.warned35 = true; toast('10분 남았어요! 형성평가를 시작하세요'); }
+  if(left === 180 && !C.warned42){ C.warned42 = true; toast('3분 남았어요! 수업성찰을 마무리하세요'); } }, 1000); }
+async function pickUnit(id){
+  const u = unit(id);
+  C.unitId = id; C.slide = 0; C.seen = new Set([0]); C.answers = {}; C.cur = null; C.qPos = 0; C.retry = false; C.self = {}; C.ref1 = ''; C.ref2 = ''; C.pdfFail = false; C.usePdf = false; C.unitStart = Date.now();
+  C.chat = C.chat || {}; C.chat[id] = C.chat[id] || [];
+  if(pdfInfo(id)){ try{ const doc = await openPdf(id); if(doc){ C.usePdf = true; C.pdfPages = doc.numPages; } }catch(e){ C.pdfFail = true; } }
+  V.view = 'study'; render();
+}
+function goSlide(d){ const u = unit(C.unitId); const total = C.usePdf ? C.pdfPages : u.slides.length; C.slide = Math.max(0, Math.min(total - 1, C.slide + d)); C.seen.add(C.slide); render(); }
+function mins(){ return (C && C.minutes) || S.minutes; }
+
+/* ---------- 시트 연동: 학생 ---------- */
+async function pollReplies(){
+  if(!isRemote()) return;
+  try{ const r = await api({action:'myReplies', code:C.code, no:C.no}); let changed = false;
+    (r.replies || []).forEach(rep => { const q = S.questions.find(x => x.id === rep.questionId); if(q && q.reply !== rep.text){ q.reply = rep.text; changed = true; } });
+    if(changed){ save(); if(V.view === 'units') render(); toast('선생님 답변이 도착했어요'); }
+    await flushUnsynced();
+  }catch(e){}
+}
+function startStudentPoll(){ clearInterval(pollId); if(isRemote()){ pollReplies(); pollId = setInterval(pollReplies, 30000); } }
+
+/* ---------- 시트 연동: 교사 ---------- */
+function teacherReady(){ return !!(syncUrl() && S.sync.teacherToken); }
+function publicConfig(){ const pdf = {}; Object.entries(S.pdf).forEach(([k, v]) => { if(v.kind === 'url') pdf[k] = v.url; });
+  return {code:S.code, className:S.className, minutes:S.minutes, open:S.open, pdf}; }
+async function pushConfig(){ if(!teacherReady()) return; try{ await api({action:'setConfig', config:publicConfig()}, true); S.lastSync = now(); save(); }catch(e){ toast('시트에 설정을 보내지 못했어요: ' + e.message); } }
+function mergeById(list, items, fn){ let n = 0; items.forEach(it => { const ex = list.find(x => x.id === it.id); if(!ex){ list.push(fn ? fn(it) : it); n++; } }); return n; }
+async function pullTeacher(manual){
+  if(!teacherReady()){ if(manual) toast('[수업 설정]에서 시트 연동을 먼저 설정하세요'); return; }
+  try{ const r = await api({action:'pullAll', cursors:S.cursors}, true); const d = r.data; let n = 0;
+    n += mergeById(S.records, d.records.items); n += mergeById(S.questions, d.questions.items, it => Object.assign({reply:''}, it));
+    mergeById(S.chats, d.chats.items.map(c => Object.assign({time:''}, c)));
+    d.replies.items.forEach(rep => { const q = S.questions.find(x => x.id === rep.questionId); if(q && !q.reply) q.reply = rep.text; });
+    ['records', 'questions', 'replies', 'chats'].forEach(c => S.cursors[c] = d[c].last);
+    S.lastSync = now(); save(); if(V.view === 'teacher') render(); if(manual) toast(n ? `새 기록 ${n}개를 가져왔어요` : '새 기록이 없어요');
+  }catch(e){ if(manual) toast('가져오기 실패: ' + e.message); }
+}
+function startTeacherPoll(){ clearInterval(pollId); if(teacherReady()){ pullTeacher(); pollId = setInterval(pullTeacher, 20000); } }
+
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-a]'); if(!el) return;
+  if(el.dataset.a === 'closeModal' && e.target.closest('[data-stop]') && el.classList.contains('modal-bg')) return;
+  const a = el.dataset.a, id = el.dataset.id; V.err = '';
+  const val = x => (document.getElementById(x) || {}).value || '';
+  switch(a){
+    case 'enter': { const code = val('eCode').trim(), no = val('eNo').trim(), pin = val('ePin').trim(); V.eCode = code;
+      if(!/^\d{6}$/.test(code)){ V.err = '수업 코드 6자리를 입력하세요.'; break; }
+      if(!/^\d{1,2}$/.test(no)){ V.err = '학생 번호를 숫자로 입력하세요.'; break; }
+      if(!/^\d{4}$/.test(pin)){ V.err = '비밀번호는 숫자 4자리예요.'; break; }
+      const base = {no: no.padStart(2, '0'), code, startedAt: Date.now(), chat:{}};
+      if(code === DEMO_CODE){ C = Object.assign(base, {demo:true}); }
+      else if(syncUrl() && stuToken()){
+        V.busy = true; render();
+        try{ const r = await api({action:'join', code}); C = Object.assign(base, {remote:true, cfg:r.config || {}}); if(r.config && r.config.minutes) C.minutes = r.config.minutes; }
+        catch(e){ V.busy = false; V.err = /코드/.test(e.message) ? '등록된 수업 코드가 아니에요. 기술 선생님께 받은 코드를 확인하세요.' : '서버에 연결하지 못했어요. 인터넷을 확인하고 다시 시도하세요.'; break; }
+        V.busy = false;
+      }
+      else if(code === S.code){ C = base; }
+      else { V.err = '등록된 수업 코드가 아니에요. 기술 선생님께 받은 코드를 확인하세요.'; break; }
+      V.view = 'units'; startTimer(); startStudentPoll(); break; }
+    case 'logout': C = null; clearInterval(timerId); clearInterval(pollId); V.view = 'entry'; break;
+    case 'aiAsk': return askHelper();
+    case 'toTeacher': V.view = 'teacherLogin'; break;
+    case 'toEntry': clearInterval(pollId); V.view = 'entry'; break;
+    case 'tLogin': if(val('tPw') === S.teacherPw){ V.view = 'teacher'; startTeacherPoll(); } else V.err = '비밀번호가 맞지 않아요.'; break;
+    case 'pick': return pickUnit(id);
+    case 'toUnits': V.view = 'units'; break;
+    case 'prev': return goSlide(-1);
+    case 'next': return goSlide(1);
+    case 'togglePdf': C.usePdf = !C.usePdf; if(C.usePdf){ const d = await openPdf(C.unitId); C.pdfPages = d.numPages; } C.slide = 0; C.seen = new Set([0]); break;
+    case 'help': { const u = unit(C.unitId); const s = u.slides[Math.min(C.slide, u.slides.length - 1)];
+      toast(!C.usePdf && s.help ? '오른쪽 도움말 카드를 확인하세요' : `교과서 ${C.usePdf ? u.pages : s.page}쪽을 함께 펴 보세요`); return; }
+    case 'ask': V.modal = 'ask'; V.ask = {scope: '전체 질문', anon: false, text: ''}; break;
+    case 'scope': V.ask.text = val('qText'); V.ask.anon = document.getElementById('qAnon').checked; V.ask.scope = id; break;
+    case 'closeModal': V.modal = null; break;
+    case 'sendQ': { const t = val('qText').trim(); if(!t){ toast('질문 내용을 적어 주세요'); return; }
+      const qi = {id: 'q' + Date.now() + C.no, no: C.no, anonymous: document.getElementById('qAnon').checked, scope: V.ask.scope, unitId: C.unitId, slide: C.slide + 1, text: t, time: now(), reply: '', remoteCode: isRemote() ? C.code : ''};
+      S.questions.push(qi); save(); pushRemote('questions', qi);
+      V.modal = null; render(); toast('질문을 보냈어요. 선생님이 돌아오면 답변해요'); return; }
+    case 'startQuiz': C.qPos = 0; C.cur = null; C.retry = false; V.view = 'quiz'; break;
+    case 'opt': if(!C.cur || !C.cur.checked){ C.cur = {val: +el.dataset.k}; } break;
+    case 'checkQ': { const u = unit(C.unitId); const list = C.retry ? C.retryList : u.quiz.map((_, i) => i); const qi = list[C.qPos]; const q = u.quiz[qi];
+      let v, ok = false;
+      if(q.type === '선택형'){ v = C.cur && C.cur.val; if(v === undefined || v === null){ toast('보기를 골라 주세요'); return; } ok = v === q.answer; }
+      else if(q.type === '단답형'){ v = val('shortAns').trim(); if(!v){ toast('답을 입력해 주세요'); return; } ok = [q.answer, ...(q.alt || [])].some(x => norm(x) === norm(v)); }
+      else { v = val('essayAns').trim(); if(!v){ toast('생각을 적어 주세요'); return; } ok = null; }
+      C.cur = {val: v, ok, checked: true}; if(!C.retry) C.answers[qi] = {val: v, ok}; break; }
+    case 'nextQ': { const u = unit(C.unitId); const list = C.retry ? C.retryList : u.quiz.map((_, i) => i);
+      if(C.qPos < list.length - 1){ C.qPos++; C.cur = null; } else { if(C.retry){ C.retry = false; V.view = 'check'; } else V.view = 'quizDone'; } break; }
+    case 'retry': C.retry = true; C.retryList = scoreInfo().wrong.map(q => unit(C.unitId).quiz.indexOf(q)); C.qPos = 0; C.cur = null; V.view = 'quiz'; break;
+    case 'reStudy': V.view = 'study'; break;
+    case 'toCheck': V.view = 'check'; break;
+    case 'self': C.ref1 = val('ref1'); C.ref2 = val('ref2'); C.self[el.dataset.i] = el.dataset.m; break;
+    case 'finish': { C.ref1 = val('ref1').trim(); C.ref2 = val('ref2').trim(); const u = unit(C.unitId);
+      if(Object.keys(C.self).length < u.selfCheck.length){ V.err = '스스로 체크하기를 모두 골라 주세요.'; break; }
+      if(!C.ref1){ V.err = '오늘 새롭게 알게 된 것을 한 줄이라도 적어 주세요.'; break; }
+      const s = scoreInfo(); const essayIdx = u.quiz.findIndex(q => q.type === '서술형');
+      const review = [...new Set(s.wrong.map(q => `${q.page}쪽`))].concat(u.selfCheck.filter((_, i) => C.self[i] !== '○').map(([, p]) => `${p}쪽`)).filter((v, i, arr) => arr.indexOf(v) === i);
+      const r = {id: 'r' + Date.now(), no: C.no, unitId: C.unitId, date: now(), minutes: Math.max(1, Math.round((Date.now() - C.unitStart) / 60000)), seen: C.seen.size, total: C.usePdf ? C.pdfPages : u.slides.length,
+        score: s.score, badge: s.badge, auto: s.auto, correct: s.correct, review, essay: essayIdx >= 0 && C.answers[essayIdx] ? C.answers[essayIdx].val : '', self: u.selfCheck.map((_, i) => C.self[i]), ref1: C.ref1, ref2: C.ref2};
+      r.remoteCode = isRemote() ? C.code : ''; r.demo = !!C.demo;
+      S.records.push(r); save(); pushRemote('records', r); C.recordId = r.id; V.view = 'result'; break; }
+    case 'print': window.print(); return;
+    case 'tab': V.tab = id; break;
+    case 'toggleOpen': S.open[id] = !S.open[id]; save(); pushConfig(); break;
+    case 'delPdf': await delPdf(id).catch(() => {}); delete S.pdf[id]; delete pdfCache[id]; save(); pushConfig(); toast('PDF를 지웠어요. 기본 슬라이드를 사용해요'); return;
+    case 'saveUrl': { const url = val('url-' + id).trim(); if(!/^https?:\/\//.test(url)){ toast('http로 시작하는 주소를 넣어 주세요'); return; }
+      S.pdf[id] = {kind: 'url', url, name: '링크 PDF'}; delete pdfCache[id]; save(); pushConfig(); toast('링크를 저장했어요'); render(); return; }
+    case 'reply': { const t = val('rep-' + id).trim(); if(!t) return; const q = S.questions.find(x => x.id === id); q.reply = t; save();
+      if(teacherReady()){ try{ await api({action:'reply', item:{id:'r' + Date.now(), no:q.no, questionId:q.id, text:t}}, true); toast('답변을 학생에게 보냈어요'); }catch(e){ toast('답변은 저장했지만 시트로 보내지 못했어요'); } }
+      else toast('답변을 저장했어요'); render(); return; }
+    case 'pull': await pullTeacher(true); return;
+    case 'copyCode': try{ await navigator.clipboard.writeText(S.code); toast('수업 코드를 복사했어요'); }catch(e){ toast('복사하지 못했어요. [수업 설정]에서 [보기]로 확인하세요'); } return;
+    case 'toggleCode': V.showCode = !V.showCode; break;
+    case 'newCode': if(confirm('새 수업 코드를 만들까요? 이전 코드로는 더 이상 입장할 수 없어요.')){ S.code = randCode(); V.showCode = false; save(); await pushConfig(); toast('새 코드를 만들었어요. [복사]로 학생에게 전달하세요'); } break;
+    case 'saveSync': { S.sync = {url: val('syUrl').trim(), studentToken: val('syStu').trim(), teacherToken: val('syTea').trim() || S.sync.teacherToken};
+      if(S.sync.url && !/^https:\/\/script\.google\.com\/.+\/exec$/.test(S.sync.url)){ toast('Apps Script 웹 앱 주소(…/exec)를 넣어 주세요'); return; }
+      save(); if(!teacherReady()){ toast('저장했어요'); break; }
+      try{ const r = await api({action:'ping'}, true); V.ping = r; await pushConfig(); startTeacherPoll(); toast('시트와 연결됐어요' + (r.ai ? ' · AI 도우미 사용 가능' : ' · AI 키 없음(교과서 도우미로 답해요)')); }
+      catch(e){ V.ping = null; toast('연결 실패: ' + e.message); } break; }
+    case 'csv': { const head = ['번호','단원','단원명','점수','판정','학습시간(분)','본 슬라이드','전체 슬라이드','다시 볼 곳','서술형','스스로 체크','알게 된 것','어려운 점','날짜'];
+      const rows = S.records.map(r => [r.no, r.unitId, unit(r.unitId).title, r.score, r.badge, r.minutes, r.seen, r.total, r.review.join(' '), r.essay, r.self.join(' '), r.ref1, r.ref2, r.date]);
+      const csv = '﻿' + [head, ...rows].map(row => row.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+      const aEl = document.createElement('a'); aEl.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv'})); aEl.download = `기술자율학습_학습기록.csv`; aEl.click(); return; }
+    case 'saveSettings': { const code = val('sCode').trim(); if(!/^\d{6}$/.test(code)){ toast('수업 코드는 숫자 6자리예요'); return; } if(code === DEMO_CODE){ toast('시범용 코드와 다른 코드를 써 주세요'); return; }
+      S.className = val('sName').trim() || S.className; S.code = code; S.minutes = Math.min(120, Math.max(10, +val('sMin') || 45)); if(val('sPw')) S.teacherPw = val('sPw'); save(); pushConfig(); toast('저장했어요'); render(); return; }
+    case 'wipe': if(confirm('학습 기록과 질문을 모두 지울까요? 되돌릴 수 없어요.')){ S.records = []; S.questions = []; S.chats = []; save(); toast('모두 지웠어요'); } return;
+  }
+  render();
+});
+document.addEventListener('change', async e => {
+  const id = e.target.dataset && e.target.dataset.upload; if(!id) return;
+  const f = e.target.files[0]; if(!f) return;
+  if(f.type !== 'application/pdf'){ toast('PDF 파일만 올릴 수 있어요'); return; }
+  await putPdf(id, f); S.pdf[id] = {kind: 'file', name: f.name}; delete pdfCache[id]; save(); toast(`${id}에 ${f.name}을(를) 올렸어요`);
+});
+document.addEventListener('keydown', e => {
+  if(e.key === 'Enter' && e.target.id === 'aiQ' && !e.isComposing){ e.preventDefault(); askHelper(); return; }
+  if(e.key === 'Enter' && ['eCode', 'eNo', 'ePin'].includes(e.target.id)){ document.querySelector('[data-a=enter]').click(); return; }
+  if(V.view !== 'study' || V.modal || /INPUT|TEXTAREA/.test(e.target.tagName)) return; if(e.key === 'ArrowRight') goSlide(1); if(e.key === 'ArrowLeft') goSlide(-1); });
+render();
+</script>
+</body>
+</html>
