@@ -67,6 +67,17 @@
     background: linear-gradient(135deg, #1a73e8, #4285f4); color: #fff;
     box-shadow: 0 4px 12px rgba(26,115,232,.35);
   }
+  a.sitebig { display: block; text-decoration: none; }
+  .links { list-style: none; }
+  .links li { margin-bottom: 8px; }
+  .links li:last-child { margin-bottom: 0; }
+  .links a {
+    display: flex; align-items: center; gap: 10px; text-decoration: none; color: #202124;
+    border: 1px solid #dadce0; border-radius: 12px; padding: 10px 12px;
+  }
+  .links .n { flex: none; width: 26px; height: 26px; border-radius: 50%; color: #fff; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+  .links b { display: block; font-size: 14px; }
+  .links small { display: block; font-size: 12px; color: #1a73e8; word-break: break-all; }
   .sitebig .lbl { font-size: 12px; font-weight: 800; opacity: .9; }
   .sitebig .url { font-size: 22px; font-weight: 800; margin: 4px 0 2px; word-break: break-all; }
   .sitebig .sub { font-size: 12.5px; opacity: .9; }
@@ -130,11 +141,21 @@
     <div class="card">
       <h2><span class="dot" style="background:#4285f4"></span>개요</h2>
       <p>레벨 1·2와 트레이너 과정을 마친 뒤, <b>3분 시연 영상과 지원서</b>를 내는 순서입니다. 바쁜 일상 속에서는 약 2개월, 마음먹고 집중하면 <b>1일 만에도</b> 끝낼 수 있습니다.</p>
-      <div class="sitebig">
-        <div class="lbl">★ 공식 사이트 (시험·과정·자격증)</div>
+      <a class="sitebig" href="https://educertifications.google">
+        <div class="lbl">★ 공식 사이트 (레벨 1·2·트레이너 시험·자격증) ↗</div>
         <div class="url">educertifications.google</div>
         <div class="sub">Google for Education Launchpad</div>
-      </div>
+      </a>
+    </div>
+
+    <div class="card">
+      <h2><span class="dot" style="background:#34a853"></span>바로가기 링크 (누르면 이동)</h2>
+      <ul class="links">
+        <li><a href="https://educertifications.google"><span class="n" style="background:#4285f4">1</span><div><b>레벨 1·2·트레이너 시험, 자격증 PDF 다운로드</b><small>educertifications.google</small></div></a></li>
+        <li><a href="https://forms.google.com"><span class="n" style="background:#ea4335">2</span><div><b>만족도 설문 만들기 (구글 설문)</b><small>forms.google.com</small></div></a></li>
+        <li><a href="https://studio.youtube.com"><span class="n" style="background:#fbbc04">3</span><div><b>영상 업로드·영어 자막 (유튜브 스튜디오)</b><small>studio.youtube.com</small></div></a></li>
+        <li><a href="https://edu.google.com/intl/ALL_us/teacher-center/programs/certified-trainer/?modal_active=none"><span class="n" style="background:#34a853">4</span><div><b>최종 지원 (지원서·인증서·유튜브 링크)</b><small>edu.google.com/intl/ALL_us/teacher-center/<br>programs/certified-trainer</small></div></a></li>
+      </ul>
     </div>
 
     <div class="card">
@@ -145,17 +166,17 @@
         <li><div class="num" style="background:#fbbc04">3</div><div><b>트레이너 과정 이수</b><span>트레이너 과정 완료</span></div></li>
         <li><div class="num" style="background:#34a853">4</div><div><b>3분 시연 영상 제작</b><span>구글 슬라이드로 자료 작성 + 구글 도구 시연 녹화. 한국어로 말하고 영어 자막을 입혀 유튜브에 업로드</span></div></li>
         <li><div class="num" style="background:#4285f4">5</div><div><b>만족도 설문</b><span>시연 후 구글 설문으로 5명 이상에게 만족도와 개선할 점 받기</span></div></li>
-        <li><div class="num" style="background:#ea4335">6</div><div><b>지원서 작성·제출</b><span>공인 트레이너 지원 사이트에 레벨 1·2·트레이너 자격 PDF, 유튜브 링크, 설문 만족도 결과를 올리고 지원서 작성</span></div></li>
+        <li><div class="num" style="background:#ea4335">6</div><div><b>지원서 작성·제출</b><span>최종 지원 사이트에 레벨 1·2·트레이너 자격 PDF, 유튜브 링크, 설문 만족도 결과를 올리고 지원서 작성</span></div></li>
       </ol>
     </div>
 
     <div class="card">
       <h2><span class="dot" style="background:#4285f4"></span>지원서 제출 준비물</h2>
-      <div class="sitebig" style="margin:0 0 12px;background:linear-gradient(135deg,#188038,#34a853);box-shadow:0 4px 12px rgba(24,128,56,.35)">
-        <div class="lbl">★ 공인 트레이너 안내·지원 페이지</div>
-        <div class="url" style="font-size:16px">edu.google.com/teacher-center/<br>programs/certified-trainer</div>
-        <div class="sub">여기서 자격증 PDF·유튜브 링크 등을 올리고 지원</div>
-      </div>
+      <a class="sitebig" href="https://edu.google.com/intl/ALL_us/teacher-center/programs/certified-trainer/?modal_active=none" style="margin:0 0 12px;background:linear-gradient(135deg,#188038,#34a853);box-shadow:0 4px 12px rgba(24,128,56,.35)">
+        <div class="lbl">★ 최종 지원 사이트 ↗</div>
+        <div class="url" style="font-size:16px">edu.google.com/intl/ALL_us/<br>teacher-center/programs/<br>certified-trainer</div>
+        <div class="sub">지원서 작성 + 자격증 PDF·유튜브 링크 등을 넣어 최종 지원</div>
+      </a>
       <ul class="checks">
         <li><span class="box"></span><div><b>레벨 1 자격 PDF</b> · 다운로드해서 업로드</div></li>
         <li><span class="box"></span><div><b>레벨 2 자격 PDF</b> · 다운로드해서 업로드</div></li>
