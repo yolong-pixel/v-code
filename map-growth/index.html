@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MAP Growth 연습</title>
+<meta name="claude:search" content="MAP Growth 형식의 적응형 연습 문제 앱입니다. Math, Reading, Language Usage 문항을 고른 학년(1~8학년) 안에서만 풀고, 맞히면 더 높은 선택 학년, 틀리면 더 낮은 선택 학년 문제가 나옵니다. 10·20·30문항 중 선택하며, 연습이 끝나면 결과 화면에서 바로 오답과 해설을 확인합니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 차분하고 다정한 연습 도구, 아이가 혼자 써도 되는 화면
+   IDEA: 성장 차트(MAP Growth) — 문제를 풀수록 학년 막대가 오르내린다
+   PICTURE: 상단의 문제 카드와 8칸 학년 사다리
+   COLOUR and TYPE: 짙은 숲색 + 흰색 + 주황 포인트 / Outfit + Noto Sans KR
+   LAYOUT: 한 열 중심, 탭으로 연습·오답노트·시험 안내 */
+:root{color-scheme:light dark;--bg:light-dark(#f4f7f5,#0f1a16);--card:light-dark(#fff,#16241f);--ink:light-dark(#10221b,#e8f1ec);--mut:light-dark(#4d625a,#9fb5ab);--pri:light-dark(#1f6b4f,#4fbf8e);--pri2:light-dark(#e3f1ea,#1d3a2e);--acc:#ff7a1a;--bad:light-dark(#c2361f,#ff8a73);--bad2:light-dark(#fdecea,#3a1f1a);--line:light-dark(#d6e2dc,#2a3d35)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,"Noto Sans KR",sans-serif;line-height:1.15;text-wrap:balance;margin:0 0 .4em}
+.wrap{max-width:820px;margin:0 auto;padding:clamp(16px,3vw,32px) max(4vw,14px) 48px}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:8px 16px}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:700}
+.btn:disabled,button:disabled{opacity:.45;cursor:default}
+.small{font-size:13px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 16px;margin-bottom:16px}
+.top h1{font-size:clamp(28px,5vw,40px)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{border-radius:999px;font-size:15px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<header class="top">
+  <div>
+    <h1>MAP Growth 연습</h1>
+    <div class="small">TAAS 7학년 입학 대비 · Math · Reading · Language Usage</div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-v="practice" aria-selected="true">연습하기</button>
+    <button role="tab" data-v="review" aria-selected="false">오답노트</button>
+    <button role="tab" data-v="guide" aria-selected="false">시험 안내</button>
+  </nav>
+</header>
+
+<style>
+.panel{background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:clamp(18px,3vw,30px)}
+.panel+.panel{margin-top:14px}
+.setup label{display:block;font-weight:700;margin:14px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button[aria-pressed=true]{background:var(--pri2);border-color:var(--pri);color:var(--ink);font-weight:700}
+.ladder{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;margin:6px 0 2px}
+.ladder div{height:12px;border-radius:6px;background:var(--line);transition:background .3s}
+.ladder div.on{background:var(--pri)}
+.ladder div.now{background:var(--acc)}
+.lnum{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;font-size:13px;color:var(--mut);text-align:center;font-family:Outfit,sans-serif}
+.qhead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--mut)}
+.passage{background:var(--pri2);border-radius:14px;padding:14px 16px;margin:14px 0;font-family:Georgia,serif;font-size:17px;line-height:1.7}
+.q{font-size:clamp(18px,2.6vw,22px);font-weight:700;margin:14px 0;font-family:Georgia,"Noto Sans KR",serif}
+.opts{display:grid;gap:10px}
+.opts button{text-align:left;font-size:17px;padding:12px 16px;display:flex;gap:12px;align-items:center;font-family:Georgia,"Noto Sans KR",serif}
+.opts button b{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--pri2);font-family:Outfit,sans-serif;font-size:14px}
+.opts button.sel{border-color:var(--pri);background:var(--pri2)}
+.opts button.ok{border-color:var(--pri);background:var(--pri2)}
+.opts button.ok b{background:var(--pri);color:#fff}
+.opts button.no{border-color:var(--bad)}
+.opts button.no b{background:var(--bad);color:#fff}
+.fb{margin-top:14px;padding:14px 16px;border-radius:14px;border-left:5px solid var(--pri);background:var(--pri2)}
+.fb.wrong{border-color:var(--bad)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;justify-content:flex-end}
+.big{font-family:Outfit,sans-serif;font-size:clamp(44px,9vw,72px);font-weight:700;line-height:1;color:var(--pri)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
+.stats div{border:1.5px solid var(--line);border-radius:14px;padding:12px}
+.stats strong{display:block;font-family:Outfit,sans-serif;font-size:26px}
+.wr{border-top:1.5px solid var(--line);padding:16px 0}
+.wr:first-child{border-top:0;padding-top:4px}
+.ans{display:grid;gap:6px;margin:8px 0}
+.ans div{padding:8px 12px;border-radius:10px;font-family:Georgia,"Noto Sans KR",serif}
+.ans .mine{background:var(--bad2);border-left:4px solid var(--bad)}
+.ans .right{background:var(--pri2);border-left:4px solid var(--pri)}
+details.pz summary{cursor:pointer;color:var(--pri);font-size:14px;min-height:32px;display:flex;align-items:center}
+details.pz .passage{margin-top:6px}
+</style>
+<main id="practice" class="view">
+  <section class="panel setup" id="setup">
+    <h2>오늘의 연습 설정</h2>
+    <label>공부할 학년 <span class="small">(여러 개 선택 가능 · 7학년 입학 대비는 ‘6학년 + 7학년’ 권장)</span></label>
+    <div class="chips" id="grades"></div>
+    <p class="small" id="avail"></p>
+    <label>과목</label>
+    <div class="chips" id="subjects"></div>
+    <label>문항 수</label>
+    <div class="chips" id="counts"></div>
+    <div class="row"><button class="btn" id="start">연습 시작</button></div>
+    <p class="small">문제는 <b>선택한 학년에서만</b> 나옵니다. 두 학년 이상 고르면, 맞히면 더 높은 선택 학년, 틀리면 더 낮은 선택 학년 문제로 이동합니다(낮은 학년부터 시작). 시간제한은 없고, 연습이 끝나면 결과 화면에서 바로 오답과 해설을 확인합니다.</p>
+  </section>
+
+  <section class="panel" id="quiz" hidden>
+    <div class="qhead"><span id="qmeta"></span><span id="qnum"></span></div>
+    <div class="ladder" id="ladder" aria-label="현재 학년 난이도"></div>
+    <div class="lnum" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
+    <div class="small" id="lvtext"></div>
+    <div id="qbody"></div>
+    <div id="fb"></div>
+    <div class="row"><button id="quit">그만하기</button><button class="btn" id="act" disabled>정답 확인</button></div>
+  </section>
+
+  <div id="result" hidden>
+    <section class="panel">
+      <h2>연습 결과</h2>
+      <div class="big" id="rscore"></div>
+      <p id="rlevel"></p>
+      <div class="stats" id="rstats"></div>
+      <p class="small">※ 이 학년 표시는 이 앱의 문제은행 기준 연습 지표이며, 실제 MAP Growth의 RIT 점수와 환산되지 않습니다.</p>
+    </section>
+    <section class="panel" id="rwrongBox">
+      <h2 id="rwrongTitle">이번 연습 오답 확인</h2>
+      <div id="rwrong"></div>
+      <div class="row"><button id="toReview">전체 오답노트</button><button id="retryNow">이번 오답 다시 풀기</button><button class="btn" id="again">새로 연습</button></div>
+    </section>
+  </div>
+</main>
+
+<style>
+.rv{border-top:1.5px solid var(--line);padding:14px 0}
+.rv:first-of-type{border-top:0}
+.tag{display:inline-block;font-size:13px;padding:2px 10px;border-radius:999px;background:var(--pri2);margin-right:6px}
+.empty{text-align:center;color:var(--mut);padding:30px 0}
+.sg{display:grid;gap:10px}
+.sr{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:15px}
+.sr .bar{height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+.sr .bar i{display:block;height:100%;background:var(--pri)}
+.sr .bar i.low{background:var(--bad)}
+.sr span:last-child{text-align:right;font-family:Outfit,sans-serif}
+</style>
+<section id="review" class="view" hidden>
+  <div class="panel">
+    <div class="top" style="margin:0 0 6px"><h2 style="margin:0">오답노트</h2><button id="clearRv">기록 지우기</button></div>
+    <p class="small">틀린 문제가 이 기기의 브라우저에 저장됩니다. 다른 기기와는 공유되지 않습니다. 다시 풀어서 맞히면 목록에서 빠집니다.</p>
+    <div class="row" style="justify-content:flex-start;margin-top:0"><button class="btn" id="retry">틀린 문제만 다시 풀기</button></div>
+    <div id="rvlist"></div>
+  </div>
+  <div class="panel">
+    <h2>누적 학습 기록</h2>
+    <p class="small">지금까지 이 기기에서 푼 문제의 과목·학년별 정답률입니다. 낮은 칸이 집중해서 공부할 영역입니다.</p>
+    <div id="statbox"></div>
+  </div>
+</section>
+
+<style>
+.guide h3{margin-top:22px;font-size:20px}
+.guide ul{padding-left:1.2em}
+.guide li{margin:6px 0}
+.guide a{color:var(--pri)}
+</style>
+<section id="guide" class="view guide" hidden>
+  <div class="panel">
+    <h2>MAP Growth 핵심 정리</h2>
+    <ul>
+      <li><b>적응형 컴퓨터 시험</b> — 문제를 틀리면 다음 문제가 쉬워지고, 맞히면 어려워집니다. 그래서 정답률보다 <b>얼마나 높은 난이도까지 올라가느냐</b>가 중요합니다.</li>
+      <li><b>과목</b> — Reading과 Math는 K–12, Language Usage는 2–12학년 대상입니다(학교가 어떤 과목을 보는지는 TAAS 안내를 확인하세요).</li>
+      <li><b>점수(RIT)</b> — 학년과 무관하게 같은 의미를 갖는 등간격 척도입니다. 4학년과 8학년이 같은 RIT면 같은 수준이라는 뜻입니다.</li>
+      <li><b>시간</b> — 시간제한이 없고, 보통 과목당 45~55분 정도 걸린다고 안내됩니다.</li>
+    </ul>
+    <h3>이 앱의 학년 기준</h3>
+    <ul>
+      <li>각 문항은 미국 <b>Common Core State Standards(CCSS)</b>에서 해당 개념이 처음 요구되는 학년에 맞춰 1~8학년 중 하나로 배정했습니다. 예: 비율·백분율(6학년), 일차방정식·원의 둘레(7학년), 피타고라스 정리·기울기(8학년).</li>
+      <li><b>선택한 학년의 문제만 출제</b>됩니다. 6·7학년을 고르면 8학년 문제는 나오지 않습니다.</li>
+      <li>6학년·7학년은 과목별로 각각 15문항 이상이라, ‘6+7학년’ 선택 시 한 과목만 골라도 30문항을 풀 수 있습니다. 다른 학년은 과목별 6~9문항입니다.</li>
+      <li>실제 MAP Growth는 정답 여부에 따라 학년 범위를 넘어 출제될 수 있습니다. 실전 감각을 원하면 8학년도 함께 선택하세요.</li>
+    </ul>
+    <h3>시험장에서의 요령</h3>
+    <ul>
+      <li>서두르지 말 것 — 시간제한이 없으므로 지문을 끝까지 읽고 답합니다.</li>
+      <li>어려운 문제가 나오면 잘하고 있다는 신호입니다. 당황하지 말고 소거법으로 풉니다.</li>
+      <li>Reading은 영어 지문 기반이므로, 매일 짧은 영어 글 읽기와 어휘 정리가 가장 효과적입니다.</li>
+    </ul>
+    <h3>공식 자료</h3>
+    <ul>
+      <li><a href="https://www.nwea.org/the-map-suite/common-questions-families/">NWEA 가족용 FAQ 및 연습 문제 안내</a> — 실제 화면 형식(드래그앤드롭 등)을 미리 체험할 수 있습니다.</li>
+      <li><a href="https://www.nwea.org/uploads/FamilyGuidetoMAPGrowth.pdf">Family Guide to MAP Growth (PDF)</a></li>
+      <li><a href="https://www.thecorestandards.org/">Common Core State Standards</a> — 학년별 Math·ELA 성취기준</li>
+    </ul>
+    <p class="small">이 앱의 문제는 MAP 형식과 학년별 성취기준을 참고해 직접 만든 연습용 문항이며, 실제 기출문제가 아닙니다.</p>
+  </div>
+</section>
+
+<style>
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px;z-index:9}
+.dlg[hidden]{display:none}
+.dlg>div{background:var(--card);border-radius:18px;padding:22px;max-width:380px;width:100%}
+</style>
+<div class="dlg" id="dlg" hidden><div><p id="dlgMsg"></p><div class="row"><button id="dlgNo">취소</button><button class="btn" id="dlgYes">확인</button></div></div></div>
+
+</div>
+<script>
+{
+// ===== 문제은행: s=과목(m/r/l), l=학년(1~8, CCSS 기준), p=지문, q=문제, o=보기(첫 번째가 정답), e=해설 =====
+// 기존 문항의 순서는 유지(오답노트 id 호환). 새 문항은 맨 뒤에 추가.
+const P_MANG='Mangroves are trees that grow along warm coastlines, where fresh water meets salt water. Their tangled roots rise above the mud like stilts. These roots slow down waves during storms, which helps protect nearby villages from flooding. The roots also shelter young fish, crabs, and shrimp from larger predators. In recent decades, many mangrove forests have been cleared to make room for farms and buildings. Some communities are now replanting mangroves to restore what was lost.';
+const P_PHONE='Many schools have banned cell phones during the school day. Supporters say phones distract students and reduce face-to-face conversation. Critics, however, point out that phones can be useful learning tools and allow parents to reach their children in an emergency. A balanced policy might allow phones only at certain times, such as during lunch or for specific class activities.';
+const P_BIRD='Ben wanted to build a birdhouse. First, he cut the wood. Next, he nailed the pieces together. Last, he painted it blue.';
+const P_ELENA='Elena had never spoken in front of the whole school. Her hands shook as she walked onto the stage. But when she saw her best friend smiling in the front row, she took a deep breath and began her speech in a clear, strong voice.';
+const P_FLEM='In 1928, Alexander Fleming returned from vacation to find mold growing in one of his bacteria dishes. Instead of throwing the dish away, he noticed that the bacteria near the mold had died. Fleming\'s curiosity led to the discovery of penicillin, one of the first antibiotics. Yet it took more than a decade, and the work of other scientists, before penicillin could be produced in large amounts to treat patients.';
+const P_BEE='Honeybees communicate in a surprising way: they dance. When a worker bee finds a good patch of flowers, she returns to the hive and performs a "waggle dance." The direction of the dance tells other bees which way to fly, and the length of the waggle shows how far away the flowers are. The scientist Karl von Frisch studied this behavior for many years, and in 1973 he shared a Nobel Prize for his discoveries about animal behavior.';
+const P_MARCUS='Marcus stared at the blank canvas. For weeks, every painting he started had ended up in the trash. "Maybe I\'m just not an artist," he muttered. Then his little sister wandered in, grabbed a brush, and splashed a bright yellow streak across the canvas. Marcus opened his mouth to yell, but stopped. The streak looked like sunlight breaking through clouds. Slowly, he picked up a brush of his own.';
+const P_GARDEN='Some city leaders want to turn empty lots into community gardens. Supporters argue that gardens provide fresh vegetables, create shady places to gather, and help cool crowded neighborhoods. Opponents worry about the cost of water and upkeep, and some would rather see the lots used for housing. Supporters respond that volunteers can share the work, and that a garden can be a first step while the city plans for the future.';
+const P_PHONE2='"You can borrow it," Aiden said, holding out his new phone. "Just be careful." Leah nodded and smiled. She did not tell him that she had already dropped her own phone twice that week. Aiden turned back to his book, unaware.';
+const B=[
+// --- Math (기존) ---
+{s:'m',l:1,q:'3 + 4 = ?',o:['7','6','8','5'],e:'3에서 4를 더 세면 4, 5, 6, 7 → 7입니다.'},
+{s:'m',l:1,q:'Which number is the greatest?',o:['92','29','59','9'],e:'십의 자리가 가장 큰 수(9)를 고릅니다. 92가 가장 큽니다.'},
+{s:'m',l:1,q:'10 − 6 = ?',o:['4','5','3','16'],e:'10개에서 6개를 빼면 4개가 남습니다.'},
+{s:'m',l:1,q:'How many sides does a triangle have?',o:['3','4','5','6'],e:'triangle(삼각형)은 변이 3개입니다.'},
+{s:'m',l:2,q:'Count by 5s: 5, 10, 15, ___',o:['20','16','25','18'],e:'5씩 뛰어 세기: 15 다음은 20입니다.'},
+{s:'m',l:1,q:'Tom has 8 apples. He eats 3. How many apples are left?',o:['5','11','6','4'],e:'eats(먹는다) → 빼기. 8 − 3 = 5.'},
+{s:'m',l:2,q:'47 + 36 = ?',o:['83','73','713','81'],e:'7+6=13 → 3 쓰고 1 받아올림, 4+3+1=8 → 83.'},
+{s:'m',l:3,q:'6 × 7 = ?',o:['42','36','48','13'],e:'구구단 6단: 6×7=42.'},
+{s:'m',l:2,q:'What is the value of the digit 5 in 352?',o:['50','5','500','52'],e:'5는 십의 자리에 있으므로 값은 50입니다. (value of the digit = 그 자릿값)'},
+{s:'m',l:3,q:'24 ÷ 4 = ?',o:['6','8','5','20'],e:'4×6=24이므로 24÷4=6.'},
+{s:'m',l:3,q:'Which fraction is equal to 2/4?',o:['1/2','1/4','2/3','4/2'],e:'2/4의 분자·분모를 2로 나누면 1/2입니다. (equal to = 같은)'},
+{s:'m',l:3,q:'A rectangle is 5 cm long and 3 cm wide. What is its perimeter?',o:['16 cm','15 cm','8 cm','30 cm'],e:'perimeter(둘레) = 5+3+5+3 = 16 cm. 넓이(15)와 헷갈리지 않기!'},
+{s:'m',l:5,q:'3/4 + 1/8 = ?',o:['7/8','4/12','4/8','1'],e:'분모가 다른 분수의 덧셈: 3/4 = 6/8로 통분 → 6/8 + 1/8 = 7/8.'},
+{s:'m',l:5,q:'2.5 × 4 = ?',o:['10','8.5','100','6.5'],e:'2.5×4 = 2×4 + 0.5×4 = 8 + 2 = 10.'},
+{s:'m',l:4,q:'Round 4,682 to the nearest hundred.',o:['4,700','4,600','5,000','4,680'],e:'nearest hundred = 백의 자리까지. 십의 자리 8 ≥ 5이므로 올림 → 4,700.'},
+{s:'m',l:4,q:'A rectangle is 12 m long and 7 m wide. What is its area?',o:['84 square meters','38 square meters','19 square meters','74 square meters'],e:'area(넓이) = 가로×세로 = 12×7 = 84 m².'},
+{s:'m',l:4,q:'Which number is a prime number?',o:['29','21','27','33'],e:'prime(소수)은 1과 자기 자신만으로 나누어지는 수. 21=3×7, 27=3×9, 33=3×11이고 29만 소수입니다.'},
+{s:'m',l:3,q:'1,000 − 387 = ?',o:['613','623','713','687'],e:'1000−387: 999−387=612, 여기에 1을 더해 613.'},
+{s:'m',l:7,q:'Solve for x: 3x + 5 = 20',o:['5','15','25/3','8'],e:'양변에서 5를 빼면 3x=15, 3으로 나누면 x=5.'},
+{s:'m',l:6,q:'What is 15% of 80?',o:['12','15','8','120'],e:'80×0.15 = 12. (10%=8, 5%=4 → 12)'},
+{s:'m',l:6,q:'A recipe uses 4 cups of flour for every 3 cups of sugar. How many cups of sugar are needed for 12 cups of flour?',o:['9','16','11','4'],e:'밀가루가 4→12로 3배 → 설탕도 3×3=9컵. (ratio, 비율)'},
+{s:'m',l:7,q:'−7 + 12 = ?',o:['5','−5','19','−19'],e:'수직선에서 −7에서 오른쪽으로 12칸 → 5. (정수의 덧셈)'},
+{s:'m',l:6,q:'What is the mean of 4, 8, 10, and 6?',o:['7','28','6','8'],e:'mean(평균) = 합÷개수 = 28÷4 = 7.'},
+{s:'m',l:6,q:'A triangle has a base of 10 cm and a height of 6 cm. What is its area?',o:['30 square cm','60 square cm','16 square cm','32 square cm'],e:'삼각형 넓이 = 밑변×높이÷2 = 10×6÷2 = 30.'},
+{s:'m',l:8,q:'What is the slope of the line through (1, 2) and (3, 8)?',o:['3','1/3','6','2'],e:'slope(기울기) = (8−2)/(3−1) = 6/2 = 3.'},
+{s:'m',l:7,q:'Solve for x: 2(x − 3) = 10',o:['8','2','6.5','13'],e:'양변÷2 → x−3=5 → x=8.'},
+{s:'m',l:8,q:'A right triangle has legs of 6 and 8. How long is the hypotenuse?',o:['10','14','48','100'],e:'피타고라스 정리: 6²+8²=36+64=100 → √100=10.'},
+{s:'m',l:8,q:'Which expression is equal to 3² × 3³?',o:['3⁵','3⁶','9⁵','9⁶'],e:'밑이 같은 거듭제곱의 곱은 지수를 더합니다: 3^(2+3)=3⁵.'},
+{s:'m',l:8,q:'Which ordered pair solves both equations? x + y = 10 and x − y = 4',o:['(7, 3)','(6, 4)','(3, 7)','(5, 5)'],e:'두 식을 더하면 2x=14 → x=7, y=3. (system of equations, 연립방정식)'},
+{s:'m',l:8,q:'Solve for x: 5x − 7 = 2x + 8',o:['5','15/7','15','1/3'],e:'양변에서 2x를 빼면 3x − 7 = 8 → 3x = 15 → x = 5. (양변에 변수가 있는 방정식)'},
+// --- Reading (기존) ---
+{s:'r',l:1,p:'Sam has a red ball. He kicks it to his dog, Max.',q:'What color is the ball?',o:['red','blue','green','yellow'],e:'지문에 “a red ball”이라고 나옵니다.'},
+{s:'r',l:1,p:'Sam has a red ball. He kicks it to his dog, Max.',q:'Who is Max?',o:["Sam's dog","Sam's brother","Sam's friend","Sam's cat"],e:'“his dog, Max” → Max는 Sam의 개입니다.'},
+{s:'r',l:1,p:'The sun is hot. Ice melts in the sun.',q:'What happens to ice in the sun?',o:['It melts.','It grows.','It gets colder.','It turns red.'],e:'melts = 녹는다.'},
+{s:'r',l:1,q:'Which word rhymes with "cat"?',o:['hat','cup','dog','sun'],e:'rhyme = 끝소리가 같은 말. cat–hat (-at).'},
+{s:'r',l:1,p:'Mia was sad because it rained. She could not play outside.',q:'Why was Mia sad?',o:['It rained.','She lost her toy.','She was sick.','Her friend left.'],e:'because 뒤에 이유가 나옵니다: because it rained.'},
+{s:'r',l:1,q:'Which word means the opposite of "big"?',o:['small','large','tall','huge'],e:'opposite = 반대말. big ↔ small.'},
+{s:'r',l:2,p:'Ants live in large groups called colonies. Each ant has a job. Some ants find food, and others take care of the young.',q:'What is the main idea of the passage?',o:['Ants in a colony have different jobs.','Ants like to eat sugar.','Ants are very small.','Ants live alone.'],e:'main idea(중심 생각) = 글 전체가 말하는 것. 개미마다 하는 일이 다르다는 내용입니다.'},
+{s:'r',l:2,p:'Ants live in large groups called colonies. Each ant has a job. Some ants find food, and others take care of the young.',q:'What is a "colony"?',o:['a large group of ants living together','a kind of food','a baby ant','an ant\'s job'],e:'“large groups called colonies” → colony는 함께 사는 큰 무리입니다. 단어 뜻은 문맥에서 찾기!'},
+{s:'r',l:2,p:'Leo practiced the piano every day. At the concert, he played without a single mistake.',q:'Why did Leo play well at the concert?',o:['He practiced every day.','He had a new piano.','The song was short.','His teacher played with him.'],e:'원인(cause)과 결과(effect): 매일 연습 → 실수 없이 연주.'},
+{s:'r',l:3,p:'The kitten was timid. It hid under the bed when visitors came.',q:'What does "timid" mean?',o:['shy and easily scared','very hungry','sleepy','playful'],e:'손님이 오면 침대 밑에 숨었다 → timid = 겁 많은, 수줍은.'},
+{s:'r',l:3,q:'Which sentence is a FACT?',o:['Water freezes at 0°C.','Summer is the best season.','Pizza tastes better than pasta.','Cats are cuter than dogs.'],e:'fact(사실)는 확인할 수 있는 것, opinion(의견)은 생각·느낌입니다.'},
+{s:'r',l:2,q:'The setting of a story tells the reader…',o:['where and when the story happens','who the main character is','how the story ends','why the author wrote it'],e:'setting = 배경(시간과 장소).'},
+{s:'r',l:3,p:'Every fall, millions of monarch butterflies leave the cold north. They fly thousands of miles to warmer places, where they rest through the winter. In spring, they begin the trip back.',q:'What is the passage mostly about?',o:['the long trip monarch butterflies make each year','how butterflies get their colors','what butterflies eat','why winter is cold'],e:'전체 내용은 제왕나비의 해마다의 긴 이동입니다. 세부 내용 말고 전체를 아우르는 답을 고르세요.'},
+{s:'r',l:3,p:'Every fall, millions of monarch butterflies leave the cold north. They fly thousands of miles to warmer places, where they rest through the winter. In spring, they begin the trip back.',q:'Why do the butterflies fly south in the fall?',o:['to get away from the cold','to find new colors','to meet other insects','to build nests'],e:'“leave the cold north … to warmer places” → 추위를 피하기 위해서입니다.'},
+{s:'r',l:4,p:"Grandpa's garden was his pride and joy. He worked in it every morning.",q:'What does "pride and joy" mean?',o:['something he cared about very much','something he did not like','something that was broken','something he wanted to sell'],e:'관용표현(idiom): pride and joy = 아주 자랑스럽고 소중한 것.'},
+{s:'r',l:4,q:'"I opened the door and saw my best friend smiling." This sentence is told from which point of view?',o:['first person','second person','third person','no point of view'],e:'I, my가 쓰이면 1인칭(first person) 시점입니다.'},
+{s:'r',l:3,q:'An article explains step by step how to plant tomato seeds. What is the author\'s main purpose?',o:['to inform or teach','to entertain with a funny story','to persuade readers to buy tomatoes','to describe a feeling'],e:'author\'s purpose(글쓴이의 목적): 방법 설명 → inform(정보 제공).'},
+{s:'r',l:3,q:'In the fable "The Tortoise and the Hare," the slow tortoise wins the race. What is the lesson of the story?',o:['Slow and steady effort can lead to success.','Rabbits are faster than turtles.','Races are not fun.','Always take a nap.'],e:'우화의 교훈(moral)은 이야기 전체가 전하는 메시지입니다.'},
+{s:'r',l:5,p:'Although the town council promised a new library, construction was delayed for three years. Residents grew frustrated, and many began attending council meetings to demand answers.',q:'What caused many residents to attend council meetings?',o:['They were frustrated that the library was delayed.','They wanted to work at the library.','The meetings were required.','The library had just opened.'],e:'delayed(지연) → frustrated(답답함) → 회의 참석. 원인-결과 연결을 찾는 문제.'},
+{s:'r',l:5,p:'Although the town council promised a new library, construction was delayed for three years. Residents grew frustrated, and many began attending council meetings to demand answers.',q:'Which word best describes how the residents felt?',o:['impatient','grateful','confused','bored'],e:'frustrated, demand answers → 참을성이 바닥난(impatient) 상태입니다.'},
+{s:'r',l:5,q:'Which word is a synonym for "reluctant"?',o:['unwilling','eager','careful','tired'],e:'synonym = 비슷한 말. reluctant = 내키지 않는 = unwilling.'},
+{s:'r',l:5,q:'"The classroom was a zoo after the bell rang." This sentence uses…',o:['a metaphor','a simile','alliteration','onomatopoeia'],e:'like/as 없이 A는 B다 → metaphor(은유). like/as가 있으면 simile(직유).'},
+{s:'r',l:4,p:'Jordan glanced at the clock for the fifth time and tapped his foot on the floor.',q:'What can you infer about Jordan?',o:['He is impatient or waiting for something.','He is sleeping.','He is happy and relaxed.','He is lost.'],e:'infer(추론): 시계를 계속 보고 발을 구르는 행동 → 초조하게 기다림.'},
+{s:'r',l:5,q:'An article first describes how plastic harms ocean animals, then explains ways people can use less plastic. What is the text structure?',o:['problem and solution','compare and contrast','chronological order','description only'],e:'문제(피해) → 해결책(줄이는 방법) 구조입니다.'},
+{s:'r',l:7,p:'Some people argue that middle schools should start later in the morning. They claim that students who get more sleep pay better attention in class.',q:'Which evidence would BEST support this argument?',o:['A study showing students at later-start schools had better attendance and grades','A student saying she likes to sleep late','A list of school bus routes','A survey of teachers\' favorite subjects'],e:'주장을 가장 잘 뒷받침하는 근거는 객관적 연구 결과입니다. 개인 의견은 약한 근거예요.'},
+{s:'r',l:6,q:'Which word has the most NEGATIVE connotation?',o:['stingy','thrifty','economical','frugal'],e:'모두 “돈을 아낀다”는 뜻이지만 stingy(인색한)만 부정적 뉘앙스(connotation)입니다.'},
+{s:'r',l:7,p:'The ambiguous ending of the novel left readers debating what really happened to the main character.',q:'What does "ambiguous" mean?',o:['open to more than one interpretation','very exciting','clearly explained','sad'],e:'독자들이 무슨 일이 있었는지 논쟁 → 여러 해석이 가능한(ambiguous).'},
+{s:'r',l:8,q:'A fire station burns down. This is an example of…',o:['situational irony','foreshadowing','personification','flashback'],e:'기대와 정반대의 상황 → situational irony(상황적 아이러니).'},
+{s:'r',l:6,q:'An author includes a quote from a doctor in an article about healthy sleep. Why?',o:['to add expert support and credibility','to tell a funny story','to change the topic','to describe the setting'],e:'전문가 인용은 신뢰성(credibility)을 높이기 위한 것입니다.'},
+{s:'r',l:7,p:'As the hikers set out that morning, dark clouds slowly gathered on the horizon.',q:'What is the most likely purpose of this detail?',o:['to foreshadow trouble ahead','to show the hikers are happy','to describe what they ate','to end the story'],e:'먹구름 묘사 → 앞으로 닥칠 어려움을 암시(foreshadow).'},
+// --- Language Usage (기존) ---
+{s:'l',l:1,q:'Which sentence is written correctly?',o:['The dog runs fast.','the dog runs fast.','The dog runs fast','the Dog runs fast.'],e:'문장 첫 글자는 대문자, 끝에는 마침표.'},
+{s:'l',l:1,q:'Choose the correct end mark: "Where is my hat_"',o:['?','.','!',','],e:'Where로 시작하는 질문이므로 물음표(?).'},
+{s:'l',l:1,q:'What is the plural of "box"?',o:['boxes','boxs','boxies','box'],e:'-x, -s, -ch, -sh로 끝나면 -es를 붙입니다: boxes.'},
+{s:'l',l:1,q:'She ___ to school every day.',o:['goes','go','going','gone'],e:'주어가 She(3인칭 단수) + 현재 → goes.'},
+{s:'l',l:1,q:'Which word is a noun?',o:['table','jump','happy','quickly'],e:'noun(명사) = 사람·사물·장소 이름. table.'},
+{s:'l',l:1,q:'Which word in this sentence should be capitalized? "i like apples."',o:['i','like','apples','none'],e:'나를 뜻하는 I는 항상 대문자입니다(문장 첫 글자이기도 함).'},
+{s:'l',l:2,q:'What is the past tense of "run"?',o:['ran','runned','runs','running'],e:'run은 불규칙 동사: run – ran – run.'},
+{s:'l',l:2,q:'The children ___ playing outside.',o:['are','is','was','be'],e:'children은 child의 복수 → are.'},
+{s:'l',l:2,q:'Which is a complete sentence?',o:['The bird sang a song.','Sang a song.','The bird in the tree.','Because the bird.'],e:'완전한 문장 = 주어(The bird) + 동사(sang).'},
+{s:'l',l:2,q:'Which sentence uses commas correctly?',o:['We bought apples, bananas, and grapes.','We bought, apples bananas and grapes.','We, bought apples bananas, and grapes.','We bought apples bananas, and, grapes.'],e:'나열할 때 항목 사이에 쉼표를 찍습니다.'},
+{s:'l',l:2,q:'What is the contraction for "do not"?',o:["don't","do'nt","dont'","don't not"],e:'not의 o가 빠진 자리에 아포스트로피: don\'t.'},
+{s:'l',l:2,q:'Which word is an adjective? "The tall boy ran fast."',o:['tall','boy','ran','The'],e:'adjective(형용사)는 명사를 꾸밉니다: tall → boy.'},
+{s:'l',l:3,q:'Which shows the bone that belongs to ONE dog?',o:["the dog's bone","the dogs bone","the dogs' bone","the dog bone's"],e:'단수 소유격: dog + \'s.'},
+{s:'l',l:4,q:'___ going to the park after lunch.',o:["They're",'Their','There',"Theyre"],e:'They are의 줄임말 They\'re. their=그들의, there=거기. (자주 헷갈리는 단어)'},
+{s:'l',l:3,q:'Which sentence best combines these? "Kim likes math. Kim likes science."',o:['Kim likes math and science.','Kim likes math, Kim likes science.','Kim likes math and Kim science.','Math Kim likes and science.'],e:'반복되는 주어·동사를 합치고 and로 연결합니다.'},
+{s:'l',l:4,q:'Which sentence correctly fixes this run-on? "I was tired I went to bed."',o:['I was tired, so I went to bed.','I was tired I, went to bed.','I was, tired I went to bed.','I was tired so, I went to bed.'],e:'두 문장을 이을 때 쉼표 + 접속사(so).'},
+{s:'l',l:3,q:'Which word is an adverb? "She sang beautifully."',o:['beautifully','She','sang','none'],e:'adverb(부사)는 동사를 꾸밉니다. -ly로 끝나는 경우가 많아요.'},
+{s:'l',l:3,q:'Which book title is capitalized correctly?',o:['The Secret of the Old Clock','The secret of the old clock','the Secret Of The Old Clock','The Secret Of the old Clock'],e:'제목: 첫 단어와 주요 단어는 대문자, 짧은 관사·전치사(of, the)는 소문자.'},
+{s:'l',l:6,q:'Each of the students ___ a book.',o:['has','have','having','are having'],e:'주어는 Each(각각) → 단수 취급 → has.'},
+{s:'l',l:6,q:'This secret is just between you and ___.',o:['me','I','myself','mine'],e:'between은 전치사 → 목적격 me. (대명사의 격)'},
+{s:'l',l:8,q:'Which sentence uses a semicolon correctly?',o:['I wanted to go; however, it was raining.','I wanted; to go however it was raining.','I wanted to go however; it was raining.','I; wanted to go, however it was raining.'],e:'세미콜론은 완전한 두 문장 사이에, however 뒤엔 쉼표.'},
+{s:'l',l:7,q:'Which sentence is written most clearly?',o:['Running down the street, Tom missed the bus.','Running down the street, the bus was missed by Tom.','The bus, running down the street, Tom missed.','Tom the bus missed running down the street.'],e:'분사구(Running…)의 주체가 바로 뒤에 와야 합니다. 뛰는 사람은 Tom.'},
+{s:'l',l:4,q:'Which is a compound sentence?',o:['I studied hard, and I passed the test.','I studied hard for the test.','Because I studied hard.','Studying hard every night.'],e:'compound sentence = 독립절 두 개 + 등위접속사(and, but, so).'},
+{s:'l',l:5,q:'It rained all day. ___, the soccer game was canceled.',o:['As a result','However','For example','In contrast'],e:'비가 옴(원인) → 취소(결과): As a result.'},
+{s:'l',l:8,q:'Which sentence has correct parallel structure?',o:['She likes hiking, swimming, and biking.','She likes hiking, swimming, and to bike.','She likes to hike, swimming, and biking.','She likes hike, swimming, and biking.'],e:'parallel structure: 나열 항목의 형태를 통일(-ing, -ing, -ing).'},
+{s:'l',l:8,q:'To ___ should I give this letter?',o:['whom','who','whose','who\'s'],e:'전치사 to의 목적어 → 목적격 whom.'},
+{s:'l',l:8,q:'Which sentence is in the ACTIVE voice?',o:['Maria threw the ball.','The ball was thrown by Maria.','The ball is being thrown.','The ball had been thrown.'],e:'능동태: 행위자(Maria)가 주어.'},
+{s:'l',l:7,q:'Which sentence uses a colon correctly?',o:['Bring three items: a pencil, an eraser, and a ruler.','Bring: three items a pencil, an eraser, and a ruler.','Bring three: items a pencil, an eraser, and a ruler.','Bring three items a pencil: an eraser, and a ruler.'],e:'콜론은 완전한 문장 뒤에서 목록을 소개할 때 씁니다.'},
+{s:'l',l:5,q:'Yesterday she ___ to the store and bought milk.',o:['walked','walks','will walk','walking'],e:'Yesterday + bought(과거) → 시제 일치: walked.'},
+{s:'l',l:7,q:'Which sentence is the most concise?',o:['The meeting is at noon.','The meeting is at 12 noon in the middle of the day.','At noon, which is 12, the meeting is then.','The meeting, it is at the time of noon.'],e:'concise(간결한): 같은 뜻을 반복하지 않는 문장.'},
+// --- Math (1차 추가) ---
+{s:'m',l:7,q:'Which fraction is equivalent to 0.375?',o:['3/8','3/5','37/50','1/3'],e:'0.375 = 375/1000 = 3/8 (125로 약분).'},
+{s:'m',l:7,q:'A jacket costs $60. It is on sale for 25% off. What is the sale price?',o:['$45','$35','$15','$55'],e:'할인액 = 60×0.25 = 15 → 60−15 = $45. 할인액($15)을 답으로 고르지 않도록 주의!'},
+{s:'m',l:6,q:'Evaluate: 2³ + 4 × 3',o:['20','36','18','14'],e:'연산 순서: 거듭제곱 → 곱셈 → 덧셈. 8 + 12 = 20.'},
+{s:'m',l:6,q:'Which inequality means "x is at most 9"?',o:['x ≤ 9','x < 9','x ≥ 9','x > 9'],e:'at most = 최대(이하) → ≤. at least = 최소(이상) → ≥.'},
+{s:'m',l:7,q:'A circle has a diameter of 10 cm. What is its circumference? (Use π ≈ 3.14)',o:['31.4 cm','78.5 cm','15.7 cm','314 cm'],e:'circumference(원둘레) = π × 지름 = 3.14 × 10 = 31.4. 78.5는 넓이입니다.'},
+{s:'m',l:7,q:'Simplify: 4(x + 3) − 2x',o:['2x + 12','2x + 3','6x + 12','2x + 7'],e:'분배법칙: 4x + 12 − 2x = 2x + 12.'},
+{s:'m',l:8,q:'What is the y-intercept of y = −2x + 7?',o:['7','−2','2','−7'],e:'y = mx + b에서 b가 y절편 → 7. m(−2)은 기울기.'},
+{s:'m',l:8,q:'Which is 0.00045 written in scientific notation?',o:['4.5 × 10⁻⁴','4.5 × 10⁴','45 × 10⁻⁵','4.5 × 10⁻³'],e:'소수점을 오른쪽으로 4칸 옮겨 4.5 → ×10⁻⁴. 앞의 수는 1 이상 10 미만이어야 합니다.'},
+{s:'m',l:8,q:'Which number is irrational?',o:['√2','√9','0.25','3/7'],e:'√9 = 3, 0.25 = 1/4, 3/7은 분수로 나타낼 수 있어 유리수. √2만 무리수입니다.'},
+{s:'m',l:8,q:'A cylinder has a radius of 3 cm and a height of 5 cm. What is its volume?',o:['45π cubic cm','15π cubic cm','30π cubic cm','75π cubic cm'],e:'원기둥 부피 = πr²h = π × 9 × 5 = 45π.'},
+{s:'m',l:7,q:'A fair six-sided die is rolled. What is the probability of rolling a number greater than 4?',o:['1/3','1/6','1/2','2/3'],e:'4보다 큰 수는 5, 6 → 2가지. 2/6 = 1/3.'},
+{s:'m',l:7,q:'Solve for x: x/4 − 3 = 2',o:['20','5','−4','4'],e:'양변에 3을 더해 x/4 = 5 → 양변×4 → x = 20.'},
+// --- Reading (1차 추가) ---
+{s:'r',l:6,p:P_MANG,q:'Which statement best expresses the central idea of the passage?',o:['Mangroves protect coasts and wildlife, but many have been lost.','Mangroves grow only in fresh water.','Crabs and shrimp are dangerous predators.','Farms are more important than forests.'],e:'central idea는 지문 전체(역할 + 감소 + 복원)를 아우르는 답입니다.'},
+{s:'r',l:6,p:P_MANG,q:'Which detail best shows that mangroves help PEOPLE?',o:['The roots slow down waves and protect villages from flooding.','The roots shelter young fish.','The roots rise above the mud.','Mangroves grow where fresh water meets salt water.'],e:'질문의 핵심어 PEOPLE → villages(마을)를 보호한다는 문장이 근거입니다.'},
+{s:'r',l:6,p:P_MANG,q:'What does "restore" mean in the last sentence?',o:['bring back to an earlier condition','cut down completely','sell for money','study carefully'],e:'“replanting … to restore what was lost” → 잃은 것을 되살리다.'},
+{s:'r',l:5,p:P_MANG,q:'"Their tangled roots rise above the mud like stilts." What kind of language is this?',o:['a simile','a metaphor','personification','hyperbole'],e:'like를 써서 뿌리를 장대(stilts)에 비유 → simile(직유).'},
+{s:'r',l:7,p:P_PHONE,q:"What is the author's position?",o:['A compromise that allows phones at certain times is reasonable.','Phones should be banned completely.','Students should use phones whenever they want.','Parents should decide all school rules.'],e:'마지막 문장의 “A balanced policy might…”가 글쓴이의 입장(절충안)입니다.'},
+{s:'r',l:8,p:P_PHONE,q:'Which statement is a counterargument to banning phones?',o:['Phones can be useful learning tools.','Phones distract students.','Phones reduce face-to-face conversation.','Many schools have banned phones.'],e:'counterargument(반론) = 금지에 반대하는 근거. however 뒤의 Critics 주장입니다.'},
+{s:'r',l:7,p:P_PHONE,q:'How is the passage organized?',o:['It presents both sides, then suggests a solution.','It tells a story in time order.','It compares two schools.','It lists steps to follow.'],e:'찬성 → 반대 → 절충안 순서로 전개됩니다.'},
+{s:'r',l:6,p:P_PHONE,q:'What does the word "however" signal in the third sentence?',o:['a contrast with the previous idea','an example','a conclusion','a time order'],e:'however = 그러나 → 앞 내용과 반대되는 관점이 나온다는 신호.'},
+// --- Language Usage (1차 추가) ---
+{s:'l',l:6,q:'Neither the teacher nor the students ___ ready for the fire drill.',o:['were','was','is','be'],e:'neither A nor B는 B(가까운 주어)에 동사를 맞춥니다. students(복수) → were.'},
+{s:'l',l:6,q:'The heavy rain had a strong ___ on the crops.',o:['effect','affect','effects of','affecting'],e:'a strong ___ → 명사 자리 → effect(영향). affect는 주로 동사.'},
+{s:'l',l:4,q:'Which sentence is punctuated correctly?',o:['Mom said, "Dinner is ready."','Mom said "Dinner is ready".','Mom said, "dinner is ready".','Mom said "Dinner is ready."'],e:'said 뒤 쉼표, 인용문 첫 글자 대문자, 마침표는 따옴표 안에.'},
+{s:'l',l:5,q:'The cat licked ___ paw.',o:['its','it\'s','its\'','it is'],e:'소유격 its(그것의). it\'s = it is.'},
+{s:'l',l:7,q:'Which sentence contains a dangling modifier?',o:['After finishing the homework, the TV was turned on.','After finishing the homework, Sara turned on the TV.','Sara turned on the TV after finishing the homework.','After Sara finished the homework, she turned on the TV.'],e:'숙제를 끝낸 주체가 TV가 되어버린 문장 → dangling modifier(현수 수식어).'},
+{s:'l',l:8,q:'If I ___ you, I would study more for the test.',o:['were','was','am','be'],e:'현재 사실과 반대되는 가정(가정법, subjunctive mood)에서는 were를 씁니다.'},
+{s:'l',l:7,q:'Which is the best way to combine these sentences? "The museum was crowded. We still enjoyed the exhibits."',o:['Although the museum was crowded, we still enjoyed the exhibits.','The museum was crowded, we still enjoyed the exhibits.','Because the museum was crowded, we still enjoyed the exhibits.','The museum was crowded so we still enjoyed the exhibits.'],e:'혼잡했지만 즐겼다(양보) → Although. 두 번째는 쉼표만 쓴 comma splice 오류.'},
+{s:'l',l:6,q:'Which sentence uses "fewer" or "less" correctly?',o:['There are fewer students in class today.','There are less students in class today.','I drank fewer water than you.','She has less friends than her brother.'],e:'셀 수 있는 명사(students, friends) → fewer, 셀 수 없는 명사(water) → less.'},
+// ===== 2차 추가: 학년별 최소 6문항 확보 =====
+// --- Math ---
+{s:'m',l:1,q:'15 − 8 = ?',o:['7','8','6','23'],e:'8에서 15까지 세어 올라가면 7칸 → 7. (20 이내 뺄셈)'},
+{s:'m',l:2,q:'Which number is 100 more than 457?',o:['557','467','458','1,457'],e:'100을 더하면 백의 자리만 1 커집니다: 457 → 557.'},
+{s:'m',l:2,q:'82 − 47 = ?',o:['35','45','25','129'],e:'일의 자리 2에서 7을 뺄 수 없으므로 받아내림: 12−7=5, 7−4=3 → 35.'},
+{s:'m',l:2,q:'Lily has 3 bags with 5 marbles in each bag. How many marbles does she have in all?',o:['15','8','35','10'],e:'같은 수를 여러 번 더하기: 5 + 5 + 5 = 15.'},
+{s:'m',l:2,q:'What time is 30 minutes after 2:15?',o:['2:45','3:15','2:30','2:35'],e:'2시 15분에서 30분 뒤 → 2시 45분.'},
+{s:'m',l:3,q:'4 × ___ = 36',o:['9','8','32','40'],e:'4×9=36. 곱셈과 나눗셈의 관계: 36÷4=9.'},
+{s:'m',l:4,q:'3/5 + 1/5 = ?',o:['4/5','4/10','3/25','2/5'],e:'분모가 같으면 분자끼리 더합니다: 3+1=4 → 4/5. 분모는 더하지 않아요.'},
+{s:'m',l:4,q:'36 × 24 = ?',o:['864','144','720','846'],e:'36×20=720, 36×4=144 → 720+144=864.'},
+{s:'m',l:4,q:'Which decimal is equal to 7/10?',o:['0.7','0.07','7.10','7.0'],e:'7/10 = 0.7 (소수 첫째 자리 = 1/10의 자리).'},
+{s:'m',l:4,q:'An angle measures 90°. What kind of angle is it?',o:['right angle','acute angle','obtuse angle','straight angle'],e:'right angle(직각) = 90°, acute(예각) < 90°, obtuse(둔각) > 90°, straight(평각) = 180°.'},
+{s:'m',l:5,q:'2/3 × 9 = ?',o:['6','3','18','2/27'],e:'9 × 2 = 18, 18 ÷ 3 = 6. (9의 2/3)'},
+{s:'m',l:5,q:'What is the volume of a box that is 4 cm long, 3 cm wide, and 5 cm tall?',o:['60 cubic cm','12 cubic cm','94 cubic cm','35 cubic cm'],e:'volume(부피) = 가로×세로×높이 = 4×3×5 = 60 cm³.'},
+{s:'m',l:5,q:'Evaluate: (8 + 4) × 3 − 6',o:['30','14','18','42'],e:'괄호 먼저: 12 × 3 = 36 → 36 − 6 = 30.'},
+{s:'m',l:5,q:'4.6 − 1.85 = ?',o:['2.75','3.25','2.85','3.21'],e:'소수점끼리 줄을 맞춰 4.60 − 1.85 = 2.75.'},
+{s:'m',l:5,q:'3 ÷ 1/2 = ?',o:['6','3/2','2/3','1/6'],e:'1/2이 3 안에 몇 번 들어가는지: 1에 2개씩 → 3×2 = 6.'},
+// --- Reading ---
+{s:'r',l:2,p:P_BIRD,q:'What did Ben do right after he cut the wood?',o:['He nailed the pieces together.','He painted it blue.','He bought the wood.','He hung it in a tree.'],e:'First → Next → Last 순서어를 확인합니다. cut 다음(Next)은 nailed.'},
+{s:'r',l:2,p:P_BIRD,q:'Why did Ben cut the wood?',o:['to build a birdhouse','to make a fire','to fix a chair','to paint it'],e:'첫 문장 “wanted to build a birdhouse”가 목적입니다.'},
+{s:'r',l:4,p:P_ELENA,q:'How does Elena change in the passage?',o:['She goes from nervous to confident.','She goes from happy to angry.','She goes from tired to sleepy.','She goes from confident to scared.'],e:'Her hands shook(긴장) → clear, strong voice(자신감). 인물의 변화는 처음과 끝 행동을 비교합니다.'},
+{s:'r',l:4,p:P_ELENA,q:'What helps Elena feel calmer?',o:['seeing her friend smiling in the front row','hearing the crowd cheer','reading her notes again','leaving the stage'],e:'“But when she saw her best friend smiling … she took a deep breath.”'},
+{s:'r',l:4,q:'The root "graph" in "autograph" and "photograph" means…',o:['write or draw','see','sound','far'],e:'graph = 쓰다/그리다(autograph 자필 서명, photograph 사진). tele = 멀리, phon = 소리.'},
+{s:'r',l:7,q:'Which word best describes the tone of this sentence? "The so-called \'improvements\' to the park have left it uglier than ever."',o:['sarcastic','joyful','neutral','hopeful'],e:'so-called와 따옴표 친 improvements, uglier than ever → 비꼬는(sarcastic) 어조.'},
+{s:'r',l:8,p:P_FLEM,q:'Which sentence from the passage best supports the idea that the discovery of penicillin was not a one-person achievement?',o:['Yet it took more than a decade, and the work of other scientists, before penicillin could be produced in large amounts to treat patients.','In 1928, Alexander Fleming returned from vacation to find mold growing in one of his bacteria dishes.','Instead of throwing the dish away, he noticed that the bacteria near the mold had died.',"Fleming's curiosity led to the discovery of penicillin, one of the first antibiotics."],e:'“the work of other scientists” → 한 사람만의 업적이 아니라는 직접적인 근거입니다.'},
+{s:'r',l:8,p:P_FLEM,q:"Why does the author mention that Fleming did not throw the dish away?",o:['to show that careful observation led to an important discovery','to explain how to grow mold','to argue that vacations are harmful','to criticize Fleming for being messy'],e:'Instead of throwing the dish away … noticed → 관찰력(curiosity)이 발견으로 이어졌음을 강조합니다.'},
+{s:'r',l:8,q:'Which phrase has a meaning closest to "meticulous"?',o:['extremely careful about details','very quick','easily angered','not interested'],e:'meticulous = 꼼꼼한, 세심한.'},
+{s:'r',l:8,q:'In a story, the reader knows a character is hiding behind the door, but the other characters do not. This is an example of…',o:['dramatic irony','verbal irony','flashback','symbolism'],e:'독자는 알지만 인물은 모르는 상황 → dramatic irony(극적 아이러니).'},
+// --- Language Usage ---
+{s:'l',l:3,q:'This is the ___ cake I have ever eaten.',o:['best','better','goodest','most good'],e:'최상급: good – better – best (불규칙 비교급·최상급).'},
+{s:'l',l:3,q:'Which shows the correct way to write a city and state?',o:['Dallas, Texas','Dallas Texas,','Dallas; Texas','Dallas. Texas'],e:'주소에서 도시와 주 사이에 쉼표: Dallas, Texas.'},
+{s:'l',l:4,q:'Which sentence puts the adjectives in the correct order?',o:['She has a small red bag.','She has a red small bag.','She has a bag small red.','She has small a red bag.'],e:'형용사 순서: 크기(small) → 색(red) → 명사.'},
+{s:'l',l:4,q:'Right now, the students ___ their lunch.',o:['are eating','ate','eats','will eaten'],e:'Right now(지금) → 현재진행형 are eating.'},
+{s:'l',l:5,q:'Which word in this sentence is a conjunction? "I wanted to swim, but the pool was closed."',o:['but','swim','pool','closed'],e:'conjunction(접속사)는 단어·절을 잇는 말: but.'},
+{s:'l',l:5,q:'Which sentence uses a comma correctly?',o:['Yes, I finished my homework.','Yes I, finished my homework.','Yes I finished, my homework.','Yes I finished my homework,'],e:'문장 앞의 Yes/No 같은 도입어 뒤에 쉼표를 찍습니다.'},
+{s:'l',l:5,q:'By the time we arrived, the movie ___ already started.',o:['had','has','have','was'],e:'과거 시점(arrived)보다 먼저 일어난 일 → 과거완료 had started.'},
+{s:'l',l:6,q:'Which sentence uses commas correctly to set off extra information?',o:['My brother, who lives in Seoul, is a doctor.','My brother who lives in Seoul, is a doctor.','My brother, who lives in Seoul is a doctor.','My, brother who lives in Seoul is a doctor.'],e:'추가 정보(삽입절)는 앞뒤 모두 쉼표로 감쌉니다.'},
+{s:'l',l:7,q:'Which sentence uses a comma correctly between adjectives?',o:['It was a fascinating, enjoyable movie.','It was a, fascinating enjoyable movie.','It was a fascinating enjoyable, movie.','It was, a fascinating enjoyable movie.'],e:'순서를 바꾸거나 and를 넣어도 자연스러운 형용사(coordinate adjectives) 사이에 쉼표.'},
+{s:'l',l:8,q:'In "Swimming is my favorite exercise," the word "Swimming" is a…',o:['gerund','participle','infinitive','adverb'],e:'-ing 형태가 명사(주어) 역할 → gerund(동명사).'},
+// ===== 3차 추가: 6·7학년 집중 (과목별 학년당 15문항 이상) =====
+// --- Math 6학년 (CCSS 6.NS / 6.RP / 6.EE / 6.SP) ---
+{s:'m',l:6,q:'2/3 ÷ 1/6 = ?',o:['4','1/9','2/18','3'],e:'나누는 분수를 뒤집어 곱합니다: 2/3 × 6/1 = 12/3 = 4.'},
+{s:'m',l:6,q:'What is the greatest common factor (GCF) of 18 and 24?',o:['6','3','72','12'],e:'18 = 2×3×3, 24 = 2×2×2×3 → 공통 인수 2×3 = 6. 72는 최소공배수(LCM)입니다.'},
+{s:'m',l:6,q:'What is the least common multiple (LCM) of 4 and 6?',o:['12','24','2','10'],e:'4의 배수 4, 8, 12… / 6의 배수 6, 12… → 처음 겹치는 12. 2는 최대공약수입니다.'},
+{s:'m',l:6,q:'What is |−9|?',o:['9','−9','0','1/9'],e:'absolute value(절댓값) = 0에서 떨어진 거리 → 항상 0 이상. |−9| = 9.'},
+{s:'m',l:6,q:'3.6 ÷ 0.4 = ?',o:['9','0.9','90','1.44'],e:'나누는 수와 나뉘는 수에 똑같이 10을 곱해 36 ÷ 4 = 9.'},
+{s:'m',l:6,q:'A car travels 150 miles in 3 hours at a constant speed. What is its speed in miles per hour?',o:['50','450','153','45'],e:'unit rate(단위 비율) = 150 ÷ 3 = 1시간에 50마일.'},
+{s:'m',l:6,q:'Evaluate 5n − 4 when n = 3.',o:['11','49','1','19'],e:'5n은 5×n → 5×3 − 4 = 15 − 4 = 11. (53 − 4로 읽으면 안 돼요)'},
+{s:'m',l:6,q:'Which expression is equivalent to 3(2x + 5)?',o:['6x + 15','6x + 5','5x + 15','2x + 15'],e:'분배법칙: 3×2x + 3×5 = 6x + 15. 괄호 안 모든 항에 곱해야 합니다.'},
+{s:'m',l:6,q:'What is the median of 3, 9, 4, 7, 5?',o:['5','7','4','5.6'],e:'크기 순으로 정렬: 3, 4, 5, 7, 9 → 가운데 값 5. 5.6은 평균(mean)입니다.'},
+{s:'m',l:6,q:'What is the distance between the points (2, −3) and (2, 5)?',o:['8','2','7','3'],e:'x좌표가 같으므로 y좌표의 차이: 5 − (−3) = 8.'},
+// --- Math 7학년 (CCSS 7.NS / 7.RP / 7.EE / 7.G / 7.SP) ---
+{s:'m',l:7,q:'(−6) × (−4) = ?',o:['24','−24','−10','10'],e:'음수 × 음수 = 양수 → 24.'},
+{s:'m',l:7,q:'−3 − (−8) = ?',o:['5','−11','11','−5'],e:'음수를 빼는 것은 양수를 더하는 것: −3 + 8 = 5.'},
+{s:'m',l:7,q:'Which equation shows a proportional relationship between x and y?',o:['y = 4x','y = 4x + 1','y = x²','y = 4 − x'],e:'proportional(비례) 관계는 y = kx 꼴이며 그래프가 원점을 지납니다. +1이 붙으면 비례가 아닙니다.'},
+{s:'m',l:7,q:'A meal costs $40. The sales tax is 8%. What is the total cost?',o:['$43.20','$3.20','$48.00','$40.80'],e:'세금 = 40 × 0.08 = 3.20 → 40 + 3.20 = $43.20.'},
+{s:'m',l:7,q:'Solve: 2x + 3 > 11',o:['x > 4','x < 4','x > 7','x > 5.5'],e:'양변에서 3을 빼면 2x > 8 → 양변 ÷ 2 → x > 4. (양수로 나누면 부등호 방향 그대로)'},
+{s:'m',l:7,q:'A circle has a radius of 5 cm. What is its area? (Use π ≈ 3.14)',o:['78.5 square cm','31.4 square cm','15.7 square cm','314 square cm'],e:'원의 넓이 = πr² = 3.14 × 5 × 5 = 78.5. 31.4는 둘레입니다.'},
+{s:'m',l:7,q:'Two angles are supplementary. One angle measures 65°. What is the measure of the other angle?',o:['115°','25°','65°','295°'],e:'supplementary(보각): 합이 180° → 180 − 65 = 115°. 25°는 complementary(여각, 합 90°)일 때.'},
+{s:'m',l:7,q:'A bag has 3 red, 5 blue, and 2 green marbles. What is the probability of picking a blue marble?',o:['1/2','1/5','5/8','1/3'],e:'전체 10개 중 파란색 5개 → 5/10 = 1/2.'},
+// --- Reading 6학년 ---
+{s:'r',l:6,p:P_BEE,q:'What is the central idea of the passage?',o:['Honeybees use a dance to tell other bees where to find food.','Karl von Frisch won a Nobel Prize.','Flowers grow far away from hives.','Worker bees are larger than other bees.'],e:'지문 전체가 “꿀벌이 춤으로 꽃의 위치를 알린다”는 내용입니다. 노벨상은 세부 내용입니다.'},
+{s:'r',l:6,p:P_BEE,q:'According to the passage, what does the length of the waggle show?',o:['how far away the flowers are','which direction to fly','how many flowers there are','how old the bee is'],e:'“the length of the waggle shows how far away the flowers are.” 방향은 춤의 방향이 알려줍니다.'},
+{s:'r',l:6,p:P_BEE,q:"Why does the author mention Karl von Frisch's Nobel Prize?",o:['to show that the research on bee dances was important','to explain how bees make honey','to describe the inside of a hive','to persuade readers to become scientists'],e:'노벨상 언급 → 이 연구가 중요하고 인정받았다는 것을 보여 줍니다.'},
+{s:'r',l:6,p:P_MARCUS,q:'Which word best describes Marcus at the beginning of the story?',o:['discouraged','excited','proud','bored'],e:'그림을 몇 주째 버리고 “Maybe I\'m just not an artist”라고 중얼거림 → 낙담한(discouraged).'},
+{s:'r',l:6,p:P_MARCUS,q:'What is the turning point of the passage?',o:["Marcus sees that his sister's yellow streak looks like sunlight.",'Marcus throws a painting in the trash.',"Marcus says he is not an artist.",'Marcus stares at the blank canvas.'],e:'turning point(전환점) = 인물의 생각이나 행동이 바뀌는 순간. 노란 줄이 햇살처럼 보인 뒤 다시 붓을 듭니다.'},
+{s:'r',l:6,p:P_MARCUS,q:'Which theme does the passage suggest?',o:['Inspiration can come from unexpected places.','Little sisters are annoying.','Painting is easy for everyone.','You should never share art supplies.'],e:'theme(주제) = 이야기 전체가 전하는 메시지. 뜻밖의 사건(동생의 낙서)에서 영감을 얻습니다.'},
+{s:'r',l:6,p:P_MARCUS,q:'What does "Marcus opened his mouth to yell, but stopped" show?',o:['Marcus changes his mind because he notices something.','Marcus is too tired to talk.','Marcus is afraid of his sister.','Marcus forgot what he wanted to say.'],e:'화를 내려다 멈춘 이유는 바로 다음 문장(노란 줄이 햇살처럼 보임)에 있습니다.'},
+{s:'r',l:6,q:'The Greek root "bio" in "biology" and "biography" means…',o:['life','earth','water','study'],e:'bio = 생명(life). geo = 땅, hydro = 물, -logy = 학문.'},
+{s:'r',l:6,q:'"Her words cut deeper than a knife." What does this sentence mean?',o:["Her words hurt someone's feelings badly.",'She used a knife while talking.','She spoke very quietly.','Her words were hard to understand.'],e:'비유적 표현(figurative language): 말이 칼보다 깊은 상처를 줬다 → 마음을 크게 아프게 했다.'},
+// --- Reading 7학년 ---
+{s:'r',l:7,p:P_GARDEN,q:'What is the main purpose of the passage?',o:['to explain different views about using empty lots for gardens','to teach readers how to plant vegetables','to tell a story about one gardener','to describe the history of a city'],e:'찬성 측 주장 → 반대 측 걱정 → 찬성 측 반박 순서로 여러 관점을 설명합니다.'},
+{s:'r',l:7,p:P_GARDEN,q:'Which concern do opponents raise?',o:['the cost of water and upkeep','the need for fresh vegetables','the lack of shady places','the number of volunteers'],e:'“Opponents worry about the cost of water and upkeep.”'},
+{s:'r',l:7,p:P_GARDEN,q:'How do supporters respond to the concern about upkeep?',o:['They say volunteers can share the work.','They say gardens help cool neighborhoods.','They say the city should build housing.','They say water is free.'],e:'마지막 문장 “volunteers can share the work”가 관리(upkeep) 걱정에 대한 반박입니다.'},
+{s:'r',l:7,p:P_GARDEN,q:'Which claim in the passage would need the MOST additional evidence to be convincing?',o:['Gardens help cool crowded neighborhoods.','Some city leaders want to turn empty lots into gardens.','Opponents worry about the cost of water.','Some people would rather see the lots used for housing.'],e:'“온도를 낮춘다”는 효과 주장은 측정 자료가 있어야 설득력이 생깁니다. 나머지는 누가 무엇을 원한다는 사실 서술입니다.'},
+{s:'r',l:7,p:P_PHONE2,q:'What does the reader know that Aiden does not?',o:['Leah has already dropped her own phone twice that week.','Aiden has a new phone.','Leah wants to borrow the phone.','Aiden is reading a book.'],e:'“She did not tell him…” → 독자만 아는 정보. 인물과 독자의 관점 차이(point of view)입니다.'},
+{s:'r',l:7,p:P_PHONE2,q:'What effect does this difference in knowledge create?',o:['suspense about what might happen to the phone','humor about the book Aiden is reading','sadness about a lost friendship','confusion about the setting'],e:'독자는 Leah가 휴대폰을 자주 떨어뜨린다는 걸 알기 때문에 “무슨 일이 생길까?” 하는 긴장감(suspense)이 생깁니다.'},
+{s:'r',l:7,q:'The Latin root "port" in "transport" and "portable" means…',o:['carry','break','write','see'],e:'port = 나르다(carry). transport 운송하다, portable 휴대할 수 있는.'},
+{s:'r',l:7,q:'Which word gives the most POSITIVE impression of a person who will not give up an idea?',o:['determined','stubborn','pigheaded','obstinate'],e:'모두 “뜻을 굽히지 않는다”는 뜻이지만 determined(굳게 결심한)만 긍정적 connotation입니다.'},
+{s:'r',l:7,q:'Which word best describes the tone of this sentence? "At last, after months of waiting, the first green shoots pushed through the soil."',o:['hopeful','angry','fearful','bitter'],e:'At last, first green shoots(첫 새싹) → 기다림 끝의 기대감 → hopeful.'},
+// --- Language Usage 6학년 (CCSS 6.L / 6.W) ---
+{s:'l',l:6,q:'Jamal and ___ went to the library.',o:['I','me','myself','mine'],e:'주어 자리 → 주격 I. “Jamal and”를 빼고 “___ went”로 읽어 보면 I가 맞습니다.'},
+{s:'l',l:6,q:'Which sentence uses an intensive pronoun correctly?',o:['The principal herself handed out the awards.','Herself handed out the awards.','The awards were handed out by herself and I.','Myself handed out the awards.'],e:'intensive pronoun(강조 재귀대명사)은 앞 명사를 강조하며, 빼도 문장이 성립합니다.'},
+{s:'l',l:6,q:'Which sentence avoids an unclear (vague) pronoun?',o:['When Ana called Maya, Ana was upset.','When Ana called Maya, she was upset.','When she called her, she was upset.','When Ana called her, she was upset.'],e:'she가 Ana인지 Maya인지 알 수 없으면 vague pronoun 오류 → 이름을 다시 써서 분명히 합니다.'},
+{s:'l',l:6,q:'Which sentence keeps the pronouns consistent?',o:['If you want to improve, you should practice every day.','If you want to improve, one should practice every day.','If one wants to improve, you should practice every day.','If you want to improve, they should practice every day.'],e:'한 문장 안에서 인칭(you ↔ one ↔ they)을 바꾸지 않습니다.'},
+{s:'l',l:6,q:'Which sentence uses parentheses correctly?',o:['The Nile (the longest river in Africa) flows north.','The Nile (the longest river) in Africa flows (north).','The (Nile) the longest river in Africa flows north.','The Nile the longest river (in Africa flows north).'],e:'괄호 안에는 빼도 문장이 성립하는 추가 설명을 넣습니다.'},
+{s:'l',l:6,q:'Which sentence uses a dash correctly?',o:['I packed everything I needed—water, snacks, and a map.','I packed—everything I needed water, snacks, and a map.','I—packed everything I needed water snacks and a map.','I packed everything—I needed water—snacks and a map.'],e:'대시(—)는 앞 내용을 구체적으로 풀어 덧붙일 때 씁니다.'},
+{s:'l',l:6,q:'Which word is spelled correctly?',o:['necessary','neccessary','necesary','neccesary'],e:'necessary: c는 하나, s는 둘.'},
+{s:'l',l:6,q:'Which sentence would be the best topic sentence for a paragraph about the benefits of recycling?',o:['Recycling helps protect the environment in several important ways.','I recycled a can yesterday.','Some cans are made of aluminum.','Recycling trucks come on Tuesdays.'],e:'topic sentence(주제문)는 문단 전체 내용(여러 이점)을 아우르는 문장입니다.'},
+{s:'l',l:6,q:'Which sentence does NOT belong in a paragraph about how to care for a puppy?',o:['My aunt has a cat named Luna.','Feed your puppy at the same times each day.','Take your puppy outside often.','Give your puppy safe toys to chew.'],e:'강아지 돌보는 법과 관계없는 문장(고양이 이야기)을 찾습니다.'},
+// --- Language Usage 7학년 (CCSS 7.L / 7.W) ---
+{s:'l',l:7,q:'Which sentence is a complex sentence?',o:['When the bell rang, the students left the room.','The bell rang, and the students left.','The students left the room.','The bell rang. The students left.'],e:'complex sentence = 독립절 1개 + 종속절(When the bell rang) 1개 이상.'},
+{s:'l',l:7,q:'Which of these is a dependent clause?',o:['because the store was closed','the store was closed','in the morning','closed the store early'],e:'주어(the store)+동사(was)가 있지만 because 때문에 혼자서는 문장이 될 수 없음 → dependent clause. in the morning은 구(phrase).'},
+{s:'l',l:7,q:'Which sentence places the modifier correctly?',o:['The boy with the red hat waved to us.','The boy waved to us with the red hat.','With the red hat, waved the boy to us.','The boy waved with the red hat to us.'],e:'misplaced modifier 주의: with the red hat은 꾸미는 말(boy) 바로 옆에 둡니다.'},
+{s:'l',l:7,q:'Which revision is the most concise? "Due to the fact that it was raining, we stayed inside."',o:['Because it was raining, we stayed inside.','Due to the fact that it was raining outside, we stayed inside.','Because of the fact that rain was falling, we stayed inside the house.','Since the fact was that it was raining, we stayed inside.'],e:'Due to the fact that → Because. 군더더기(wordiness)를 줄입니다.'},
+{s:'l',l:7,q:'Which word is spelled correctly?',o:['separate','seperate','separete','seprate'],e:'separate: 가운데가 -par-입니다(“a rat” in sep-a-rate로 기억).'},
+{s:'l',l:7,q:'Choose the word that best completes the sentence: "You may go to the party ___ you finish your chores first."',o:['if','although','but','because'],e:'조건(~하면) → if.'},
+{s:'l',l:7,q:'Which transition best connects these sentences? "Many students enjoy science. ___, fewer students choose science careers."',o:['However','Therefore','For example','Similarly'],e:'과학을 좋아한다 ↔ 진로로는 덜 선택한다 → 대조(contrast) → However.'},
+{s:'l',l:7,q:'Which sentence would make the best conclusion for an essay arguing that schools should offer more music classes?',o:['For these reasons, adding music classes would benefit every student.','Music has existed for thousands of years.','My favorite instrument is the drum.','Some schools have art classes too.'],e:'결론은 주장을 다시 정리합니다(For these reasons…).'},
+{s:'l',l:7,q:'Which sentence is a compound-complex sentence?',o:['Although it rained, we went outside, and we had fun.','Although it rained, we went outside.','It rained, and we went outside.','We went outside in the rain.'],e:'compound-complex = 종속절 1개(Although it rained) + 독립절 2개(we went outside / we had fun).'}
+];
+B.forEach((x,i)=>x.id=i);
+
+const SUB={m:'Math',r:'Reading',l:'Language Usage'};
+const GMIN=1,GMAX=8;
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+
+// 학년 체계가 바뀌어 설정은 새 키 사용(오답 목록 키와 id는 유지)
+let cfg=Object.assign({gs:[6,7],s:'all',n:20},load('map_cfg_v3',{}));
+if(![10,20,30].includes(cfg.n))cfg.n=20;
+cfg.gs=(Array.isArray(cfg.gs)?cfg.gs:[]).filter(g=>g>=GMIN&&g<=GMAX).sort((a,b)=>a-b);
+if(!cfg.gs.length)cfg.gs=[6,7];
+let wrong=load('map_wrong',[]).filter(id=>B[id]);
+let stat=load('map_stat',{}); // {'m6':[맞힌 수, 푼 수], ...}
+let S=null,lastWrong=[];
+
+// ----- 설정 칩 -----
+function chips(el,list,key){
+  $(el).innerHTML=list.map(([t,v])=>`<button aria-pressed="${cfg[key]===v}" data-v="${v}">${esc(t)}</button>`).join('');
+  $(el).onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;cfg[key]=isNaN(v)?v:+v;save('map_cfg_v3',cfg);chips(el,list,key);renderAvail()};
+}
+function gradeChips(){
+  $('grades').innerHTML=Array.from({length:GMAX},(_,i)=>i+1).map(g=>`<button aria-pressed="${cfg.gs.includes(g)}" data-v="${g}">${g}학년</button>`).join('');
+}
+$('grades').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;const g=+b.dataset.v;
+  if(cfg.gs.includes(g)){if(cfg.gs.length===1)return;cfg.gs=cfg.gs.filter(x=>x!==g)}else cfg.gs=[...cfg.gs,g].sort((a,b)=>a-b);
+  save('map_cfg_v3',cfg);gradeChips();renderAvail();
+};
+function renderAvail(){
+  const cnt=s=>B.filter(x=>x.s===s&&cfg.gs.includes(x.l)).length;
+  const subs=cfg.s==='all'?['m','r','l']:[cfg.s];
+  const total=subs.reduce((a,s)=>a+cnt(s),0);
+  $('avail').textContent=`선택한 학년(${cfg.gs.join(', ')}학년) 문제 수: `+subs.map(s=>`${SUB[s]} ${cnt(s)}`).join(' · ')+(total<cfg.n?` — ${cfg.n}문항보다 적어서 ${total}문항까지만 출제됩니다.`:'');
+}
+gradeChips();
+chips('subjects',[['전체 섞기','all'],['Math','m'],['Reading','r'],['Language Usage','l']],'s');
+chips('counts',[['10문항',10],['20문항',20],['30문항',30]],'n');
+renderAvail();
+
+// ----- 탭 -----
+function show(v){
+  document.querySelectorAll('.view').forEach(x=>x.hidden=x.id!==v);
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
+  if(v==='review')renderReview();
+}
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)};
+
+// ----- 대화상자 -----
+function ask(msg,yes){$('dlgMsg').textContent=msg;$('dlg').hidden=false;$('dlgYes').onclick=()=>{$('dlg').hidden=true;yes()};$('dlgNo').onclick=()=>{$('dlg').hidden=true}}
+
+// ----- 문제 고르기 (적응형) -----
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function pick(){
+  if(S.fixed)return S.queue.find(x=>!S.used.has(x.id))||null;
+  const order=S.s==='all'?['m','r','l']:[S.s];
+  // 정해진 과목에 남은 문제가 없으면 다른 과목으로 대체
+  for(let t=0;t<order.length;t++){
+    const subj=order[(S.i+t)%order.length];
+    const pool=B.filter(x=>!S.used.has(x.id)&&x.s===subj&&S.gs.includes(x.l));
+    if(!pool.length)continue;
+    const d=Math.min(...pool.map(x=>Math.abs(x.l-S.lv)));
+    const near=pool.filter(x=>Math.abs(x.l-S.lv)===d);
+    return near[Math.floor(Math.random()*near.length)];
+  }
+  return null;
+}
+
+function start(fixedList){
+  const gs=cfg.gs.slice();
+  const avail=B.filter(x=>(cfg.s==='all'||x.s===cfg.s)&&gs.includes(x.l)).length;
+  S={s:cfg.s,gs,n:fixedList?fixedList.length:Math.min(cfg.n,avail),lv:gs[0],i:0,used:new Set(),log:[],fixed:!!fixedList,queue:fixedList||[]};
+  $('setup').hidden=true;$('result').hidden=true;$('quiz').hidden=false;
+  next();
+}
+
+function next(){
+  if(S.i>=S.n){finish();return}
+  const q=pick();
+  if(!q){finish();return}
+  S.cur=q;S.used.add(q.id);S.sel=null;S.done=false;
+  S.opts=shuffle(q.o.map((t,k)=>({t,ok:k===0})));
+  $('qmeta').textContent=SUB[q.s];
+  $('qnum').textContent=`${S.i+1} / ${S.n}`;
+  $('ladder').innerHTML=Array.from({length:GMAX},(_,i)=>i+1).map(k=>`<div class="${k===q.l?'now':k<q.l?'on':''}"></div>`).join('');  $('lvtext').textContent=`현재 난이도: ${q.l}학년 수준`;
+  $('qbody').innerHTML=(q.p?`<div class="passage">${esc(q.p)}</div>`:'')+
+    `<div class="q">${esc(q.q)}</div><div class="opts" id="opts">`+
+    S.opts.map((o,k)=>`<button data-k="${k}"><b>${'ABCD'[k]}</b><span>${esc(o.t)}</span></button>`).join('')+'</div>';
+  $('fb').innerHTML='';
+  $('act').textContent='정답 확인';$('act').disabled=true;
+  $('opts').onclick=e=>{
+    if(S.done)return;const b=e.target.closest('button');if(!b)return;
+    S.sel=+b.dataset.k;
+    document.querySelectorAll('#opts button').forEach(x=>x.classList.toggle('sel',x===b));
+    $('act').disabled=false;
+  };
+  $('quiz').scrollIntoView({block:'start',behavior:'smooth'});
+}
+
+function check(){
+  const q=S.cur,ok=S.opts[S.sel].ok;S.done=true;
+  document.querySelectorAll('#opts button').forEach((x,k)=>{x.classList.remove('sel');if(S.opts[k].ok)x.classList.add('ok');else if(k===S.sel)x.classList.add('no')});
+  S.log.push({id:q.id,s:q.s,l:q.l,ok,pick:S.opts[S.sel].t});
+  if(ok){wrong=wrong.filter(x=>x!==q.id)}else if(!wrong.includes(q.id)){wrong.push(q.id)}
+  save('map_wrong',wrong);
+  const sk=q.s+q.l,st=stat[sk]||[0,0];st[1]++;if(ok)st[0]++;stat[sk]=st;save('map_stat',stat);
+  // 선택한 학년 안에서만 한 칸 위/아래로 이동
+  if(!S.fixed){const k=S.gs.indexOf(q.l);S.lv=S.gs[Math.max(0,Math.min(S.gs.length-1,(k<0?0:k)+(ok?1:-1)))]}
+  $('fb').innerHTML=`<div class="fb ${ok?'':'wrong'}"><b>${ok?'정답입니다!':'아쉬워요. 정답: '+esc(q.o[0])}</b><br>${esc(q.e)}</div>`;
+  S.i++;
+  $('act').textContent=S.i>=S.n?'결과 · 오답 확인':'다음 문제';
+}
+
+$('act').onclick=()=>{if(!S)return;if(!S.done){if(S.sel!==null)check()}else next()};
+$('start').onclick=()=>start(null);
+$('quit').onclick=()=>ask('연습을 그만할까요? 지금까지 푼 문제로 결과와 오답을 보여드립니다.',finish);
+
+function finish(){
+  $('quiz').hidden=true;$('result').hidden=false;
+  const L=S.log,c=L.filter(x=>x.ok).length;
+  $('rscore').textContent=L.length?`${c} / ${L.length}`:'0문항';
+  const byG=[...new Set(L.map(x=>x.l))].sort((a,b)=>a-b).map(g=>{const a=L.filter(x=>x.l===g),k=a.filter(x=>x.ok).length;return`${g}학년 문제 <b>${k}/${a.length}</b> (${Math.round(k/a.length*100)}%)`}).join(' · ');
+  $('rlevel').innerHTML=L.length?(S.fixed?'오답 다시 풀기를 마쳤습니다. 맞힌 문제는 오답노트에서 빠졌습니다.':`학년별 정답 ${byG}<br><span class="small">출제 범위: ${S.gs.join(', ')}학년만</span>`):'푼 문제가 없습니다.';
+  $('rstats').innerHTML=['m','r','l'].map(s=>{const a=L.filter(x=>x.s===s);if(!a.length)return'';const k=a.filter(x=>x.ok).length;return`<div><span class="small">${SUB[s]}</span><strong>${k}/${a.length}</strong><span class="small">정답률 ${Math.round(k/a.length*100)}%</span></div>`}).join('');
+  const h=load('map_hist',[]);if(L.length){h.push({d:new Date().toLocaleDateString('ko-KR'),c,n:L.length});save('map_hist',h.slice(-30))}
+  renderSessionWrong(L);
+  $('result').scrollIntoView({block:'start',behavior:'smooth'});
+}
+
+// ----- 이번 연습 오답 (결과 화면에서 바로 확인) -----
+function renderSessionWrong(L){
+  const W=L.filter(x=>!x.ok);
+  lastWrong=W.map(x=>B[x.id]);
+  $('rwrongTitle').textContent=W.length?`이번 연습 오답 확인 (${W.length}문항)`:'이번 연습 오답 확인';
+  $('retryNow').hidden=!W.length;
+  $('rwrong').innerHTML=!L.length?'<div class="empty">푼 문제가 없습니다.</div>':W.length?W.map((x,i)=>{
+    const q=B[x.id];
+    const pz=q.p?`<details class="pz"${q.p.length<160?' open':''}><summary>지문 보기</summary><div class="passage">${esc(q.p)}</div></details>`:'';
+    return `<div class="wr"><span class="tag">${i+1}</span><span class="tag">${SUB[q.s]}</span><span class="tag">${q.l}학년</span>${pz}<div class="q" style="font-size:18px">${esc(q.q)}</div><div class="ans"><div class="mine">내 답: ${esc(x.pick)}</div><div class="right">정답: <b>${esc(q.o[0])}</b></div></div><div class="small">${esc(q.e)}</div></div>`;
+  }).join(''):'<div class="empty">모두 맞혔어요! 틀린 문제가 없습니다.</div>';
+}
+$('again').onclick=()=>{$('result').hidden=true;$('setup').hidden=false};
+$('toReview').onclick=()=>show('review');
+$('retryNow').onclick=()=>{if(lastWrong.length)start(shuffle(lastWrong))};
+
+// ----- 오답노트 -----
+function renderReview(){
+  const list=wrong.map(id=>B[id]).filter(Boolean);
+  $('retry').disabled=!list.length;
+  const rows=[];
+  ['m','r','l'].forEach(s=>{for(let g=GMIN;g<=GMAX;g++){const st=stat[s+g];if(st&&st[1])rows.push([s,g,st[0],st[1]])}});
+  $('statbox').innerHTML=rows.length?'<div class="sg">'+rows.map(([s,g,k,n])=>{const p=Math.round(k/n*100);return`<div class="sr"><span>${SUB[s]==='Language Usage'?'Language':SUB[s]} ${g}학년</span><span class="bar"><i class="${p<70?'low':''}" style="width:${p}%"></i></span><span>${k}/${n} · ${p}%</span></div>`}).join('')+'</div><p class="small">빨간 막대 = 정답률 70% 미만 (이 앱의 복습 표시 기준이며, 실제 시험 합격선이 아닙니다)</p>':'<div class="empty">아직 기록이 없습니다.</div>';
+  $('rvlist').innerHTML=list.length?list.map(q=>`<div class="rv"><span class="tag">${SUB[q.s]}</span><span class="tag">${q.l}학년</span>${q.p?`<div class="passage">${esc(q.p)}</div>`:''}<div class="q" style="font-size:18px">${esc(q.q)}</div><div>정답: <b>${esc(q.o[0])}</b></div><div class="small">${esc(q.e)}</div></div>`).join(''):'<div class="empty">아직 틀린 문제가 없습니다.</div>';
+}
+$('retry').onclick=()=>{const list=wrong.map(id=>B[id]).filter(Boolean);if(!list.length)return;show('practice');start(shuffle(list))};
+$('clearRv').onclick=()=>ask('오답 기록을 모두 지울까요?',()=>{wrong=[];save('map_wrong',wrong);renderReview()});
+}
+</script>
+</body>
+</html>
