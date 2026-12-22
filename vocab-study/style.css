@@ -55,3 +55,6 @@ button:disabled{opacity:.45;cursor:default}
 .fb b.r{color:var(--good);font-size:20px}.fb b.w{color:var(--bad);font-size:20px}
 .score{font-size:clamp(56px,16vw,104px);font-weight:800;line-height:1}
 #live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.subj{display:flex;gap:8px;margin-top:16px}
+.subj button{background:#ffffff26;color:#fff;min-width:96px}.subj [aria-pressed=true]{background:#fff;color:#1b2a8f}
+.long{font-size:clamp(26px,7vw,44px)}

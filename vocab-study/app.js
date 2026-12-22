@@ -3,6 +3,9 @@
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const ALL = Object.keys(WORDS);
+const en = id => esc(WORDS[id].en);
+const mine = id => WORDS[id].math === (store.subj === 'math');   // 지금 고른 과목의 단어인지
+const typed = id => !WORDS[id].affix && !WORDS[id].phrase;          // 철자 쓰기에 나올 수 있는 단어
 const PROB = Object.fromEntries(PROBLEMS.map(p => [p.id, p]));
 const MODES = {
   ear: ['듣고 뜻 고르기', '소리만 듣고 뜻을 찾아요'],
@@ -15,15 +18,15 @@ const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 
 /* ---------- 저장: 이 기기의 브라우저에만 남는다 ---------- */
 const KEY = 'isee-vocab-v1';
-let store = { w: {}, set: 's1', auto: true, hide: false, resume: null };
+let store = { w: {}, subj: 'en', set: 's1', auto: true, hide: false, resume: null };
 try { store = { ...store, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} };
 const rec = id => store.w[id] || { s: 0, x: false };   // s: 연속 정답 수, x: 틀린 채로 남아 있음
 const done = id => rec(id).s >= 2;
 const mark = (id, ok) => { store.w[id] = ok ? { s: rec(id).s + 1, x: false } : { s: 0, x: true }; save(); };
-const wrongWords = () => ALL.filter(id => rec(id).x);
+const wrongWords = () => ALL.filter(id => mine(id) && rec(id).x);
 const wrongProbs = () => PROBLEMS.map(p => p.id).filter(id => rec(id).x);
-const setIds = id => id === 'all' ? ALL : SETS.find(s => s.id === id).ids;
+const setIds = id => id === 'all' ? ALL.filter(mine) : SETS.find(s => s.id === id).ids;
 
 /* ---------- 소리 ---------- */
 let clips = null, failed = false;
@@ -70,7 +73,7 @@ async function say(list, rate = 1) {
   return my === turn;
 }
 // 접두사·어근은 예시 단어까지, 접미사는 혼자 읽으면 어색하므로 예시 단어로만 들려준다.
-const enOf = id => { const w = WORDS[id]; return [...(id.startsWith('-') ? [] : [id]), ...w.ex].map(k => ['en', k]); };
+const enOf = id => { const w = WORDS[id]; return [...(id.startsWith('-') ? [] : [id]), ...w.ex].map(k => ['en', WORDS[k].en]); };
 const sayWord = (id, both) => say([...enOf(id), ...(both ? [['ko', WORDS[id].ko]] : [])]);
 
 /* ---------- 화면 상태 (모두 JSON으로 저장 가능) ---------- */
@@ -82,7 +85,7 @@ const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { cons
 
 const learn = (ids, mode) => go({ view: 'learn', ids, i: 0, mode: mode || null, shown: !store.hide });
 function test(mode, ids, round = 1) {
-  if (mode === 'spell') ids = ids.filter(id => !WORDS[id].affix);
+  if (mode === 'spell') ids = ids.filter(typed);
   if (!ids.length) return;
   S = { view: 'quiz', mode, ids: shuffle(ids), i: 0, wrong: [], round };
   ask(); go(S);
@@ -97,20 +100,20 @@ function ask() {
 // 오답 3개: 같은 묶음에서 먼저 고르고, 뜻이 같거나 비슷한 단어는 제외한다.
 function distract(id) {
   const w = WORDS[id], out = [];
-  const near = shuffle(setIds(w.set)), far = w.affix ? [] : shuffle(ALL.filter(x => !WORDS[x].affix));
+  const near = shuffle(setIds(w.set)), far = typed(id) ? shuffle(ALL.filter(x => typed(x) && WORDS[x].math === w.math)) : [];
   const parts = k => WORDS[k].ko.split(', ');
   const clash = (a, b) => a === b || (WORDS[a].group && WORDS[a].group === WORDS[b].group) || parts(a).some(p => parts(b).includes(p));
   for (const c of [...near, ...far]) if (out.length < 3 && !clash(c, id) && !out.some(o => clash(o, c))) out.push(c);
   return out;
 }
 const answer = () => S.mode === 'paper' ? PROB[S.q.id].a : S.q.id;
-const norm = s => s.toLowerCase().replace(/[^a-z]+/g, ' ').trim();
+const norm = s => s.toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z]+/g, ' ').trim();
 function grade(ok) {
   if (S.q.ok !== null) return;
   S.q.ok = ok; mark(S.q.id, ok);
   if (!ok) S.wrong.push(S.q.id);
   keep(); render();
-  $('#live').textContent = ok ? '맞았어요' : `틀렸어요. 정답은 ${answer()}, ${WORDS[answer()].ko}`;
+  $('#live').textContent = ok ? '맞았어요' : `틀렸어요. 정답은 ${WORDS[answer()].en}, ${WORDS[answer()].ko}`;
   const my = S.q;
   sayWord(answer(), true).then(fin => { if (fin && ok && S.q === my && S.view === 'quiz') timer = setTimeout(nextQ, 300); });
 }
@@ -124,23 +127,25 @@ function nextQ() {
 const studyIds = (mode, wrong) => mode === 'paper' ? [...new Set(wrong.flatMap(id => [...PROB[id].cue, PROB[id].a, ...PROB[id].x]))] : wrong;
 
 /* ---------- 그리기 ---------- */
-const row = id => { const w = WORDS[id]; return `<li><button class="spk" data-do="say" data-id="${id}" aria-label="${id} 발음과 뜻 듣기">${SPK}</button><span class="t"><span class="en ${done(id) ? 'ok' : rec(id).x ? 'no' : ''}">${id}</span><small>${w.ko}${w.ex.length ? ` (예: <span class="en">${w.ex.join(', ')}</span>)` : ''}</small></span></li>`; };
+const row = id => { const w = WORDS[id]; return `<li><button class="spk" data-do="say" data-id="${id}" aria-label="${en(id)} 발음과 뜻 듣기">${SPK}</button><span class="t"><span class="en ${done(id) ? 'ok' : rec(id).x ? 'no' : ''}">${en(id)}</span><small>${w.ko}${w.ex.length ? ` (예: <span class="en">${w.ex.join(', ')}</span>)` : ''}${w.note ? `<br>${esc(w.note)}` : ''}</small></span></li>`; };
 const count = ids => ids.filter(done).length;
 const bar = (a, b) => `<div class="bar"><i style="width:${b ? a / b * 100 : 0}%"></i></div>`;
 
 const V = {
   home() {
-    const ids = setIds(store.set), name = store.set === 'all' ? '전체 범위' : SETS.find(s => s.id === store.set).name;
-    const w = wrongWords(), wp = wrongProbs(), nx = ids.find(id => !done(id)) || ids[0], r = store.resume;
+    const math = store.subj === 'math', all = ALL.filter(mine);
+    const ids = setIds(store.set), nospell = !ids.some(typed), name = store.set === 'all' ? '전체 범위' : SETS.find(s => s.id === store.set).name;
+    const w = wrongWords(), wp = math ? [] : wrongProbs(), nx = ids.find(id => !done(id)) || ids[0], r = store.resume;
     return `<header class="band blue"><div class="in"><h1>ISEE 단어 암기장</h1>
-<p>12월 22일 표시까지, 단어장 1~5쪽 (교재 p.12~14)</p>
-<div class="next"><span class="en">${nx}</span><button class="yel" data-do="say" data-id="${nx}">발음과 뜻 듣기</button></div>
-<p>외운 단어 ${count(ALL)} / ${ALL.length}. 테스트에서 두 번 연속 맞히면 외운 단어가 돼요.</p>${bar(count(ALL), ALL.length)}</div></header>
+<p>${math ? '수학 용어 단어장 5~9쪽' : '12월 22일 표시까지, 영어 단어장 1~5쪽'}</p>
+<div class="subj"><button data-do="subj" data-id="en" aria-pressed="${!math}">영어</button><button data-do="subj" data-id="math" aria-pressed="${math}">수학 용어</button></div>
+<div class="next"><span class="en">${en(nx)}</span><button class="yel" data-do="say" data-id="${nx}">발음과 뜻 듣기</button></div>
+<p>외운 ${math ? '수학 용어' : '영어 단어'} ${count(all)} / ${all.length}. 테스트에서 두 번 연속 맞히면 외운 단어가 돼요.</p>${bar(count(all), all.length)}</div></header>
 <section class="band"><div class="in">
 ${r ? `<p style="margin-bottom:22px"><button class="yel" data-do="resume">하던 것 이어서 하기 (${r.view === 'learn' ? '외우기' : MODES[r.mode][0]} ${r.i + 1}/${r.ids.length})</button></p>` : ''}
-<h2>어디를 공부할까요?</h2><div class="sets">${[...SETS, { id: 'all', name: '전체 범위', from: '교재 p.12~14', ids: ALL }].map(s => `<button data-do="set" data-id="${s.id}" aria-pressed="${s.id === store.set}">${s.name}<small>${s.from}<br>${count(s.ids)} / ${s.ids.length} 외움</small></button>`).join('')}</div>
+<h2>어디를 공부할까요?</h2><div class="sets">${[...SETS.filter(s => !!s.math === math), { id: 'all', name: '전체 범위', from: math ? '단어장 5~9쪽' : '교재 p.12~14', ids: all }].map(s => `<button data-do="set" data-id="${s.id}" aria-pressed="${s.id === store.set}">${s.name}<small>${s.from}<br>${count(s.ids)} / ${s.ids.length} 외움</small></button>`).join('')}</div>
 <div class="sec"><h2>1. 듣고 외우기</h2><div class="acts"><button class="go" data-do="learn">${name} ${ids.length}개 듣고 외우기<small>영어 발음 두 번, 그다음 뜻을 읽어 줘요</small></button></div></div>
-<div class="sec"><h2>2. 테스트하기</h2><div class="acts">${['ear', 'spell', 'read', 'rev'].map(m => `<button data-do="test" data-id="${m}" ${m === 'spell' && store.set === 's8' ? 'disabled' : ''}>${MODES[m][0]}<small>${m === 'spell' && store.set === 's8' ? '접두사·접미사는 쓰기에서 빠져요' : MODES[m][1]}</small></button>`).join('')}<button data-do="paper">${MODES.paper[0]} 9개<small>${MODES.paper[1]}</small></button></div></div>
+<div class="sec"><h2>2. 테스트하기</h2><div class="acts">${['ear', 'spell', 'read', 'rev'].map(m => `<button data-do="test" data-id="${m}" ${m === 'spell' && nospell ? 'disabled' : ''}>${MODES[m][0]}<small>${m === 'spell' && nospell ? '이 묶음은 쓰기에서 빠져요' : MODES[m][1]}</small></button>`).join('')}${math ? '' : `<button data-do="paper">${MODES.paper[0]} 9개<small>${MODES.paper[1]}</small></button>`}</div></div>
 <div class="sec"><h2>3. 틀린 것 다시 하기</h2>${w.length || wp.length ? `<div class="acts">${w.length ? `<button class="yel" data-do="wlearn">틀린 단어 ${w.length}개 듣고 외우기<small>외운 뒤 바로 다시 테스트해요</small></button><button data-do="wtest">틀린 단어 ${w.length}개만 테스트<small>맞히면 이 목록에서 빠져요</small></button>` : ''}${wp.length ? `<button data-do="wpaper">틀린 인쇄물 문제 ${wp.length}개<small>맞히면 이 목록에서 빠져요</small></button>` : ''}</div>` : '<p class="soft">아직 틀린 것이 없어요. 테스트에서 틀리면 여기에 모여요.</p>'}</div>
 <div class="sec"><h2>${name} 단어 ${ids.length}개</h2><p class="soft" style="margin-bottom:8px">노란 줄은 외운 단어, 빨간 글자는 틀린 단어예요.</p><ul class="words">${ids.map(row).join('')}</ul></div>
 <div class="sec row"><button data-do="reset">${S.sure ? '정말 지울까요? 한 번 더 누르기' : '기록 모두 지우기'}</button><span class="soft">기록은 이 기기에만 저장돼요. 음성은 컴퓨터가 만든 소리예요.</span></div></div></section>`;
@@ -148,7 +153,7 @@ ${r ? `<p style="margin-bottom:22px"><button class="yel" data-do="resume">하던
   learn() {
     const id = S.ids[S.i], w = WORDS[id], last = S.i + 1 === S.ids.length;
     return `${head(`외우기 ${S.i + 1} / ${S.ids.length}`)}<section class="band"><div class="in stage">
-<p class="big en">${id}</p><p class="mean">${S.shown ? w.ko : '<button data-do="show">뜻 보기</button>'}</p>
+<p class="big en${w.phrase ? ' long' : ''}">${en(id)}</p><p class="mean">${S.shown ? w.ko : '<button data-do="show">뜻 보기</button>'}</p>${S.shown && w.note ? `<p class="soft">${esc(w.note)}</p>` : ''}
 ${w.ex.length ? `<div class="row ctr">${w.ex.map(e => `<button data-do="say" data-id="${e}"><span class="en">${e}</span>${S.shown ? ' ' + WORDS[e].ko : ''}</button>`).join('')}</div>` : ''}
 <div class="row ctr"><button data-do="prev" ${S.i ? '' : 'disabled'}>이전</button><button class="yel" data-do="replay">다시 듣기</button><button data-do="slow">천천히</button><button class="go" data-do="next">${last ? '다 외웠어요, 테스트' : '다음'}</button></div>
 <div class="row ctr"><button data-do="auto" aria-pressed="${store.auto}">자동 넘김 ${store.auto ? '켜짐' : '꺼짐'}</button><button data-do="hide" aria-pressed="${store.hide}">뜻 가리기 ${store.hide ? '켜짐' : '꺼짐'}</button></div></div></section>`;
@@ -156,17 +161,19 @@ ${w.ex.length ? `<div class="row ctr">${w.ex.map(e => `<button data-do="say" dat
   quiz() {
     const q = S.q, a = answer(), over = q.ok !== null, w = WORDS[a];
     const ear = `<button class="ear" data-do="hear" aria-label="다시 듣기" style="margin:auto">${SPK}</button>`;
+    // 설명에 영어 단어가 들어 있으면 답이 보이므로 숨긴다.
+    const hint = w.note && !/[a-z]{3}/i.test(w.note) ? `<p class="soft">${esc(w.note)}</p>` : '';
     let ask;
-    if (S.mode === 'ear') ask = ear + (w.affix || over ? `<p class="big en" style="margin-top:14px">${a}</p>` : '<p class="soft" style="margin-top:14px">무슨 뜻일까요?</p>');
-    else if (S.mode === 'spell') ask = ear + `<p class="mean">${w.ko}</p>`;
-    else if (S.mode === 'read') ask = `<p class="big en">${a}</p>`;
-    else if (S.mode === 'rev') ask = `<p class="big" style="font-weight:800">${w.ko}</p>`;
+    if (S.mode === 'ear') ask = ear + (w.affix || over ? `<p class="big en" style="margin-top:14px">${en(a)}</p>` : '<p class="soft" style="margin-top:14px">무슨 뜻일까요?</p>');
+    else if (S.mode === 'spell') ask = ear + `<p class="mean">${w.ko}</p>${hint}`;
+    else if (S.mode === 'read') ask = `<p class="big en${w.phrase ? ' long' : ''}">${en(a)}</p>`;
+    else if (S.mode === 'rev') ask = `<p class="big" style="font-weight:800">${w.ko}</p>${hint}`;
     else ask = `<p class="soft">${PROB[q.id].kind === '동의어' ? '뜻이 가장 비슷한 단어는?' : '이 핵심어가 나온 문장의 빈칸에 들어갈 단어는?'}</p><p class="big en">${PROB[q.id].cue.join(', ')}</p>${over ? `<p>${PROB[q.id].cue.map(c => WORDS[c].ko).join(', ')}</p>` : ''}`;
     const body = S.mode === 'spell'
       ? `<form class="spell" id="spell"><input id="typed" class="en" aria-label="영어로 쓰기" placeholder="영어로 쓰기" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(q.typed)}" ${over ? 'disabled' : ''}><button class="go" ${over ? 'disabled' : ''}>확인</button></form>${over ? '' : '<p style="margin-top:12px"><button data-do="giveup">모르겠어요</button></p>'}`
-      : `<div class="opts">${q.opts.map(o => `<button data-do="pick" data-id="${o}" ${over ? 'disabled' : ''} class="${over ? (o === a ? 'yes' : o === q.pick ? 'wrong' : '') : ''}">${S.mode === 'rev' || S.mode === 'paper' ? `<span class="en">${o}</span>${over ? ' ' + WORDS[o].ko : ''}` : WORDS[o].ko}</button>`).join('')}</div>`;
+      : `<div class="opts">${q.opts.map(o => `<button data-do="pick" data-id="${esc(o)}" ${over ? 'disabled' : ''} class="${over ? (o === a ? 'yes' : o === q.pick ? 'wrong' : '') : ''}">${S.mode === 'rev' || S.mode === 'paper' ? `<span class="en">${en(o)}</span>${over ? ' ' + WORDS[o].ko : ''}` : WORDS[o].ko}</button>`).join('')}</div>`;
     return `${head(`${MODES[S.mode][0]} ${S.i + 1} / ${S.ids.length}`)}<section class="band"><div class="in stage">${ask}${body}
-<div class="fb">${over ? `<p><b class="${q.ok ? 'r' : 'w'}">${q.ok ? '맞았어요' : '틀렸어요'}</b></p>${q.ok ? '' : `<p>정답: <b class="en">${a}</b> ${w.ko}</p>`}<div class="row ctr"><button data-do="hearboth">다시 듣기</button><button class="go" id="nextq" data-do="nextq">다음</button></div>` : ''}</div></div></section>`;
+<div class="fb">${over ? `<p><b class="${q.ok ? 'r' : 'w'}">${q.ok ? '맞았어요' : '틀렸어요'}</b></p>${q.ok ? '' : `<p>정답: <b class="en">${en(a)}</b> ${w.ko}</p>`}<div class="row ctr"><button data-do="hearboth">다시 듣기</button><button class="go" id="nextq" data-do="nextq">다음</button></div>` : ''}</div></div></section>`;
   },
   result() {
     const n = S.wrong.length, ok = S.total - n;
@@ -186,7 +193,7 @@ function sound() {
   if (S.view === 'learn') {
     const me = S, i = S.i, id = S.ids[i], w = WORDS[id];
     const fin = f => { if (f && store.auto && S === me && S.i === i && i + 1 < S.ids.length) timer = setTimeout(() => step(1), 900); };
-    say(w.affix ? enOf(id) : [['en', id], ['en', id]]).then(async f => {
+    say(w.affix ? enOf(id) : [['en', w.en], ['en', w.en]]).then(async f => {
       if (!f || S !== me || S.i !== i) return;
       if (!S.shown) { const my = turn; await wait(1500); if (my !== turn) return; S.shown = true; render(); }
       fin(await say([['ko', w.ko]]));
@@ -203,6 +210,7 @@ function step(d) {
 const DO = {
   home: () => { const r = S.view === 'learn' || S.view === 'quiz' ? S : null; clearTimeout(timer); go({ view: 'home' }); store.resume = r; save(); render(); },
   resume: () => { const r = store.resume; if (r.view === 'quiz' && r.q.ok !== null) { S = r; nextQ(); } else { go(r); sound(); } },
+  subj: id => { store.subj = id; store.set = id === 'math' ? 'm1' : 's1'; stop(); save(); render(); },
   set: id => { store.set = id; save(); render(); },
   say: id => { clearTimeout(timer); sayWord(id, S.view !== 'learn'); },
   learn: () => { learn([...setIds(store.set)]); sound(); },
@@ -226,7 +234,7 @@ const DO = {
   reset: () => { if (S.sure) { store.w = {}; store.resume = null; save(); S = { view: 'home' }; } else S = { view: 'home', sure: true }; render(); },
 };
 addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) DO[b.dataset.do](b.dataset.id); });
-addEventListener('submit', e => { e.preventDefault(); const v = $('#typed').value; if (!norm(v)) return; S.q.typed = v; grade(norm(v) === norm(answer())); });
+addEventListener('submit', e => { e.preventDefault(); const v = $('#typed').value; if (!norm(v)) return; S.q.typed = v; grade(norm(v) === norm(WORDS[answer()].en)); });
 addEventListener('input', e => { if (e.target.id === 'typed') S.q.typed = e.target.value; });
 addEventListener('keydown', e => { if (S.view === 'quiz' && S.q.ok === null && S.q.opts.length && /^[1-4]$/.test(e.key)) { const o = S.q.opts[e.key - 1]; if (o) DO.pick(o); } });
 const hot = window.claude?.hot;
