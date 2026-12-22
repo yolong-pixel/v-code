@@ -58,3 +58,6 @@ button:disabled{opacity:.45;cursor:default}
 .subj{display:flex;gap:8px;margin-top:16px}
 .subj button{background:#ffffff26;color:#fff;min-width:96px}.subj [aria-pressed=true]{background:#fff;color:#1b2a8f}
 .long{font-size:clamp(26px,7vw,44px)}
+.speed{margin:0 0 18px}.speed button{background:#ffffff26;padding-inline:12px}
+.stage .speed{justify-content:center;margin:26px 0 0}.stage .speed button{background:var(--tint)}
+.speed [aria-pressed=true],.stage .speed [aria-pressed=true]{background:var(--mark);color:#141a33}

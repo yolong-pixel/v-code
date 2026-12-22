@@ -18,7 +18,7 @@ const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 
 /* ---------- 저장: 이 기기의 브라우저에만 남는다 ---------- */
 const KEY = 'isee-vocab-v1';
-let store = { w: {}, subj: 'en', set: 's1', auto: true, hide: false, resume: null };
+let store = { w: {}, subj: 'en', set: 's1', auto: true, hide: false, speed: 'slow', resume: null };
 try { store = { ...store, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} };
 const rec = id => store.w[id] || { s: 0, x: false };   // s: 연속 정답 수, x: 틀린 채로 남아 있음
@@ -36,6 +36,9 @@ let turn = 0, unlocked = false, pending = null;
 // iPhone은 손으로 누른 순간에 한 번 재생해야 그다음 자동 재생을 허락한다.
 const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
 addEventListener('click', () => { if (!unlocked) { unlocked = true; if (player.paused) { player.src = SILENT; player.play().catch(() => {}); } } }, true);
+// 속도: 영어는 고른 속도로, 뜻은 알아듣기 쉽게 조금만 느리게. 단어 사이 쉬는 시간도 함께 늘어난다.
+const SPEEDS = { normal: ['보통', 1], slow: ['천천히', .75], slower: ['아주 천천히', .55] };
+const rate = () => (SPEEDS[store.speed] || SPEEDS.slow)[1];
 const urls = {};
 const clipUrl = (lang, key) => {
   const b = clips?.[lang]?.[key];
@@ -44,31 +47,32 @@ const clipUrl = (lang, key) => {
 };
 const stop = () => { turn++; player.pause(); pending?.(); pending = null; try { speechSynthesis.cancel(); } catch {} };
 const wait = ms => new Promise(r => setTimeout(r, ms));
-function playOne(lang, key, rate, my) {
+function playOne(lang, key, my) {
+  const speed = lang === 'en' ? rate() : Math.max(rate(), .85);
   return new Promise(res => {
     const url = clipUrl(lang, key);
-    const t = setTimeout(res, 8000), end = () => { clearTimeout(t); res(); };
+    const t = setTimeout(res, 15000), end = () => { clearTimeout(t); res(); };
     pending = end;
     if (url) {
       player.onended = player.onerror = end;
-      player.src = url; player.playbackRate = rate; player.preservesPitch = true;
+      player.src = url; player.defaultPlaybackRate = player.playbackRate = speed; player.preservesPitch = true;
       player.play().catch(e => { if (my === turn && e.name === 'NotAllowedError') $('#live').textContent = '스피커 버튼을 누르면 소리가 나요.'; end(); });
     } else if (failed && 'speechSynthesis' in window) {
       const u = new SpeechSynthesisUtterance(key.replace(/~/g, ''));
-      u.lang = lang === 'en' ? 'en-US' : 'ko-KR'; u.rate = rate; u.onend = u.onerror = end;
+      u.lang = lang === 'en' ? 'en-US' : 'ko-KR'; u.rate = speed; u.onend = u.onerror = end;
       speechSynthesis.speak(u);
     } else end();
   });
 }
 // list: [['en','calm'],['ko','차분한']] 순서대로 재생. 끝까지 재생되면 true.
-async function say(list, rate = 1) {
+async function say(list) {
   stop(); const my = turn;
   await loading;
   for (const [lang, key] of list) {
     if (my !== turn) return false;
-    await playOne(lang, key, rate, my);
+    await playOne(lang, key, my);
     if (my !== turn) return false;
-    await wait(350);
+    await wait(350 / rate());
   }
   return my === turn;
 }
@@ -115,7 +119,7 @@ function grade(ok) {
   keep(); render();
   $('#live').textContent = ok ? '맞았어요' : `틀렸어요. 정답은 ${WORDS[answer()].en}, ${WORDS[answer()].ko}`;
   const my = S.q;
-  sayWord(answer(), true).then(fin => { if (fin && ok && S.q === my && S.view === 'quiz') timer = setTimeout(nextQ, 300); });
+  sayWord(answer(), true).then(fin => { if (fin && ok && S.q === my && S.view === 'quiz') timer = setTimeout(nextQ, 300 / rate()); });
 }
 function nextQ() {
   clearTimeout(timer);
@@ -139,7 +143,7 @@ const V = {
     return `<header class="band blue"><div class="in"><h1>ISEE 단어 암기장</h1>
 <p>${math ? '수학 용어 단어장 5~9쪽' : '12월 22일 표시까지, 영어 단어장 1~5쪽'}</p>
 <div class="subj"><button data-do="subj" data-id="en" aria-pressed="${!math}">영어</button><button data-do="subj" data-id="math" aria-pressed="${math}">수학 용어</button></div>
-<div class="next"><span class="en">${en(nx)}</span><button class="yel" data-do="say" data-id="${nx}">발음과 뜻 듣기</button></div>
+<div class="next"><span class="en">${en(nx)}</span><button class="yel" data-do="say" data-id="${nx}">발음과 뜻 듣기</button></div>${speed()}
 <p>외운 ${math ? '수학 용어' : '영어 단어'} ${count(all)} / ${all.length}. 테스트에서 두 번 연속 맞히면 외운 단어가 돼요.</p>${bar(count(all), all.length)}</div></header>
 <section class="band"><div class="in">
 ${r ? `<p style="margin-bottom:22px"><button class="yel" data-do="resume">하던 것 이어서 하기 (${r.view === 'learn' ? '외우기' : MODES[r.mode][0]} ${r.i + 1}/${r.ids.length})</button></p>` : ''}
@@ -155,8 +159,8 @@ ${r ? `<p style="margin-bottom:22px"><button class="yel" data-do="resume">하던
     return `${head(`외우기 ${S.i + 1} / ${S.ids.length}`)}<section class="band"><div class="in stage">
 <p class="big en${w.phrase ? ' long' : ''}">${en(id)}</p><p class="mean">${S.shown ? w.ko : '<button data-do="show">뜻 보기</button>'}</p>${S.shown && w.note ? `<p class="soft">${esc(w.note)}</p>` : ''}
 ${w.ex.length ? `<div class="row ctr">${w.ex.map(e => `<button data-do="say" data-id="${e}"><span class="en">${e}</span>${S.shown ? ' ' + WORDS[e].ko : ''}</button>`).join('')}</div>` : ''}
-<div class="row ctr"><button data-do="prev" ${S.i ? '' : 'disabled'}>이전</button><button class="yel" data-do="replay">다시 듣기</button><button data-do="slow">천천히</button><button class="go" data-do="next">${last ? '다 외웠어요, 테스트' : '다음'}</button></div>
-<div class="row ctr"><button data-do="auto" aria-pressed="${store.auto}">자동 넘김 ${store.auto ? '켜짐' : '꺼짐'}</button><button data-do="hide" aria-pressed="${store.hide}">뜻 가리기 ${store.hide ? '켜짐' : '꺼짐'}</button></div></div></section>`;
+<div class="row ctr"><button data-do="prev" ${S.i ? '' : 'disabled'}>이전</button><button class="yel" data-do="replay">다시 듣기</button><button class="go" data-do="next">${last ? '다 외웠어요, 테스트' : '다음'}</button></div>
+<div class="row ctr"><button data-do="auto" aria-pressed="${store.auto}">자동 넘김 ${store.auto ? '켜짐' : '꺼짐'}</button><button data-do="hide" aria-pressed="${store.hide}">뜻 가리기 ${store.hide ? '켜짐' : '꺼짐'}</button></div>${speed()}</div></section>`;
   },
   quiz() {
     const q = S.q, a = answer(), over = q.ok !== null, w = WORDS[a];
@@ -173,7 +177,7 @@ ${w.ex.length ? `<div class="row ctr">${w.ex.map(e => `<button data-do="say" dat
       ? `<form class="spell" id="spell"><input id="typed" class="en" aria-label="영어로 쓰기" placeholder="영어로 쓰기" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(q.typed)}" ${over ? 'disabled' : ''}><button class="go" ${over ? 'disabled' : ''}>확인</button></form>${over ? '' : '<p style="margin-top:12px"><button data-do="giveup">모르겠어요</button></p>'}`
       : `<div class="opts">${q.opts.map(o => `<button data-do="pick" data-id="${esc(o)}" ${over ? 'disabled' : ''} class="${over ? (o === a ? 'yes' : o === q.pick ? 'wrong' : '') : ''}">${S.mode === 'rev' || S.mode === 'paper' ? `<span class="en">${en(o)}</span>${over ? ' ' + WORDS[o].ko : ''}` : WORDS[o].ko}</button>`).join('')}</div>`;
     return `${head(`${MODES[S.mode][0]} ${S.i + 1} / ${S.ids.length}`)}<section class="band"><div class="in stage">${ask}${body}
-<div class="fb">${over ? `<p><b class="${q.ok ? 'r' : 'w'}">${q.ok ? '맞았어요' : '틀렸어요'}</b></p>${q.ok ? '' : `<p>정답: <b class="en">${en(a)}</b> ${w.ko}</p>`}<div class="row ctr"><button data-do="hearboth">다시 듣기</button><button class="go" id="nextq" data-do="nextq">다음</button></div>` : ''}</div></div></section>`;
+<div class="fb">${over ? `<p><b class="${q.ok ? 'r' : 'w'}">${q.ok ? '맞았어요' : '틀렸어요'}</b></p>${q.ok ? '' : `<p>정답: <b class="en">${en(a)}</b> ${w.ko}</p>`}<div class="row ctr"><button data-do="hearboth">다시 듣기</button><button class="go" id="nextq" data-do="nextq">다음</button></div>` : ''}</div>${speed()}</div></section>`;
   },
   result() {
     const n = S.wrong.length, ok = S.total - n;
@@ -183,6 +187,7 @@ ${w.ex.length ? `<div class="row ctr">${w.ex.map(e => `<button data-do="say" dat
 ${n ? `<div class="sec"><h2>틀린 ${S.mode === 'paper' ? '문제' : '단어'}</h2>${S.mode === 'paper' ? `<ul class="words">${S.wrong.map(id => `<li><span class="t"><span class="en">${PROB[id].cue.join(', ')} → ${PROB[id].a}</span><small>${PROB[id].cue.map(c => WORDS[c].ko).join(', ')} → ${WORDS[PROB[id].a].ko}</small></span></li>`).join('')}</ul>` : `<ul class="words">${S.wrong.map(row).join('')}</ul>`}</div>` : ''}</div></section>`;
   },
 };
+const speed = () => `<div class="row speed" role="group" aria-label="말하기 속도"><span>속도</span>${Object.entries(SPEEDS).map(([k, v]) => `<button data-do="speed" data-id="${k}" aria-pressed="${k === store.speed}">${v[0]}</button>`).join('')}</div>`;
 const head = t => `<header class="band blue" style="padding-block:14px"><div class="in"><div class="top"><b>${t}</b><button data-do="home">그만하기</button></div>${S.ids ? bar(S.i + (S.q && S.q.ok !== null || S.view === 'learn' ? 1 : 0), S.ids.length) : ''}</div></header>`;
 function render() {
   $('#app').innerHTML = V[S.view]();
@@ -192,7 +197,7 @@ function render() {
 function sound() {
   if (S.view === 'learn') {
     const me = S, i = S.i, id = S.ids[i], w = WORDS[id];
-    const fin = f => { if (f && store.auto && S === me && S.i === i && i + 1 < S.ids.length) timer = setTimeout(() => step(1), 900); };
+    const fin = f => { if (f && store.auto && S === me && S.i === i && i + 1 < S.ids.length) timer = setTimeout(() => step(1), 900 / rate()); };
     say(w.affix ? enOf(id) : [['en', w.en], ['en', w.en]]).then(async f => {
       if (!f || S !== me || S.i !== i) return;
       if (!S.shown) { const my = turn; await wait(1500); if (my !== turn) return; S.shown = true; render(); }
@@ -223,7 +228,11 @@ const DO = {
   'again-test': () => { test(S.mode, S.wrong, S.round + 1); sound(); },
   prev: () => step(-1), next: () => step(1),
   replay: () => { clearTimeout(timer); sound(); },
-  slow: () => { clearTimeout(timer); say(enOf(S.ids[S.i]), .65); },
+  speed: k => {
+    store.speed = k; clearTimeout(timer); save(); render();
+    if (S.view === 'learn') sound(); else if (S.view === 'home') sayWord($('.next [data-id]').dataset.id, false);
+    else if (S.q && (S.q.ok !== null || S.mode === 'ear' || S.mode === 'spell')) sayWord(answer(), S.q.ok !== null);
+  },
   show: () => { S.shown = true; render(); },
   auto: () => { store.auto = !store.auto; clearTimeout(timer); save(); render(); if (store.auto) sound(); },
   hide: () => { store.hide = !store.hide; S.shown = !store.hide; clearTimeout(timer); save(); render(); sound(); },
