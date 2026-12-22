@@ -20,6 +20,8 @@ const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 const KEY = 'isee-vocab-v1';
 let store = { w: {}, subj: 'en', set: 's1', auto: true, hide: false, speed: 'slow', resume: null };
 try { store = { ...store, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
+// 천천히 듣기와 자동 넘김을 함께 쓰도록 바꾼 판: 예전에 꺼 둔 자동 넘김을 한 번만 다시 켠다. 그 뒤로는 고른 대로 유지된다.
+if (!store.both) { store.both = true; store.auto = true; }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} };
 const rec = id => store.w[id] || { s: 0, x: false };   // s: 연속 정답 수, x: 틀린 채로 남아 있음
 const done = id => rec(id).s >= 2;
@@ -56,6 +58,7 @@ function playOne(lang, key, my) {
     if (url) {
       player.onended = player.onerror = end;
       player.src = url; player.defaultPlaybackRate = player.playbackRate = speed; player.preservesPitch = true;
+      player.onplaying = () => { if (player.playbackRate !== speed) player.playbackRate = speed; };   // 새 소리마다 속도가 풀리는 브라우저 대비
       player.play().catch(e => { if (my === turn && e.name === 'NotAllowedError') $('#live').textContent = '스피커 버튼을 누르면 소리가 나요.'; end(); });
     } else if (failed && 'speechSynthesis' in window) {
       const u = new SpeechSynthesisUtterance(key.replace(/~/g, ''));
@@ -118,8 +121,13 @@ function grade(ok) {
   if (!ok) S.wrong.push(S.q.id);
   keep(); render();
   $('#live').textContent = ok ? '맞았어요' : `틀렸어요. 정답은 ${WORDS[answer()].en}, ${WORDS[answer()].ko}`;
+  tell();
+}
+// 채점한 답을 들려주고, 맞은 문제면 자동으로 넘어간다. 다시 듣거나 속도를 바꿔도 이어진다.
+function tell() {
   const my = S.q;
-  sayWord(answer(), true).then(fin => { if (fin && ok && S.q === my && S.view === 'quiz') timer = setTimeout(nextQ, 300 / rate()); });
+  clearTimeout(timer);
+  sayWord(answer(), true).then(fin => { if (fin && my.ok && store.auto && S.q === my && S.view === 'quiz') timer = setTimeout(nextQ, 300 / rate()); });
 }
 function nextQ() {
   clearTimeout(timer);
@@ -148,7 +156,7 @@ const V = {
 <section class="band"><div class="in">
 ${r ? `<p style="margin-bottom:22px"><button class="yel" data-do="resume">하던 것 이어서 하기 (${r.view === 'learn' ? '외우기' : MODES[r.mode][0]} ${r.i + 1}/${r.ids.length})</button></p>` : ''}
 <h2>어디를 공부할까요?</h2><div class="sets">${[...SETS.filter(s => !!s.math === math), { id: 'all', name: '전체 범위', from: math ? '단어장 5~9쪽' : '교재 p.12~14', ids: all }].map(s => `<button data-do="set" data-id="${s.id}" aria-pressed="${s.id === store.set}">${s.name}<small>${s.from}<br>${count(s.ids)} / ${s.ids.length} 외움</small></button>`).join('')}</div>
-<div class="sec"><h2>1. 듣고 외우기</h2><div class="acts"><button class="go" data-do="learn">${name} ${ids.length}개 듣고 외우기<small>영어 발음 두 번, 그다음 뜻을 읽어 줘요</small></button></div></div>
+<div class="sec"><h2>1. 듣고 외우기</h2><div class="acts"><button class="go" data-do="learn">${name} ${ids.length}개 듣고 외우기<small>영어 두 번, 뜻 한 번. 속도 ${SPEEDS[store.speed]?.[0] || '천천히'}, ${store.auto ? '자동으로 넘어가요' : '직접 넘겨요'}</small></button></div></div>
 <div class="sec"><h2>2. 테스트하기</h2><div class="acts">${['ear', 'spell', 'read', 'rev'].map(m => `<button data-do="test" data-id="${m}" ${m === 'spell' && nospell ? 'disabled' : ''}>${MODES[m][0]}<small>${m === 'spell' && nospell ? '이 묶음은 쓰기에서 빠져요' : MODES[m][1]}</small></button>`).join('')}${math ? '' : `<button data-do="paper">${MODES.paper[0]} 9개<small>${MODES.paper[1]}</small></button>`}</div></div>
 <div class="sec"><h2>3. 틀린 것 다시 하기</h2>${w.length || wp.length ? `<div class="acts">${w.length ? `<button class="yel" data-do="wlearn">틀린 단어 ${w.length}개 듣고 외우기<small>외운 뒤 바로 다시 테스트해요</small></button><button data-do="wtest">틀린 단어 ${w.length}개만 테스트<small>맞히면 이 목록에서 빠져요</small></button>` : ''}${wp.length ? `<button data-do="wpaper">틀린 인쇄물 문제 ${wp.length}개<small>맞히면 이 목록에서 빠져요</small></button>` : ''}</div>` : '<p class="soft">아직 틀린 것이 없어요. 테스트에서 틀리면 여기에 모여요.</p>'}</div>
 <div class="sec"><h2>${name} 단어 ${ids.length}개</h2><p class="soft" style="margin-bottom:8px">노란 줄은 외운 단어, 빨간 글자는 틀린 단어예요.</p><ul class="words">${ids.map(row).join('')}</ul></div>
@@ -160,7 +168,7 @@ ${r ? `<p style="margin-bottom:22px"><button class="yel" data-do="resume">하던
 <p class="big en${w.phrase ? ' long' : ''}">${en(id)}</p><p class="mean">${S.shown ? w.ko : '<button data-do="show">뜻 보기</button>'}</p>${S.shown && w.note ? `<p class="soft">${esc(w.note)}</p>` : ''}
 ${w.ex.length ? `<div class="row ctr">${w.ex.map(e => `<button data-do="say" data-id="${e}"><span class="en">${e}</span>${S.shown ? ' ' + WORDS[e].ko : ''}</button>`).join('')}</div>` : ''}
 <div class="row ctr"><button data-do="prev" ${S.i ? '' : 'disabled'}>이전</button><button class="yel" data-do="replay">다시 듣기</button><button class="go" data-do="next">${last ? '다 외웠어요, 테스트' : '다음'}</button></div>
-<div class="row ctr"><button data-do="auto" aria-pressed="${store.auto}">자동 넘김 ${store.auto ? '켜짐' : '꺼짐'}</button><button data-do="hide" aria-pressed="${store.hide}">뜻 가리기 ${store.hide ? '켜짐' : '꺼짐'}</button></div>${speed()}</div></section>`;
+<div class="row ctr"><button data-do="hide" aria-pressed="${store.hide}">뜻 가리기 ${store.hide ? '켜짐' : '꺼짐'}</button></div>${speed()}</div></section>`;
   },
   quiz() {
     const q = S.q, a = answer(), over = q.ok !== null, w = WORDS[a];
@@ -187,7 +195,7 @@ ${w.ex.length ? `<div class="row ctr">${w.ex.map(e => `<button data-do="say" dat
 ${n ? `<div class="sec"><h2>틀린 ${S.mode === 'paper' ? '문제' : '단어'}</h2>${S.mode === 'paper' ? `<ul class="words">${S.wrong.map(id => `<li><span class="t"><span class="en">${PROB[id].cue.join(', ')} → ${PROB[id].a}</span><small>${PROB[id].cue.map(c => WORDS[c].ko).join(', ')} → ${WORDS[PROB[id].a].ko}</small></span></li>`).join('')}</ul>` : `<ul class="words">${S.wrong.map(row).join('')}</ul>`}</div>` : ''}</div></section>`;
   },
 };
-const speed = () => `<div class="row speed" role="group" aria-label="말하기 속도"><span>속도</span>${Object.entries(SPEEDS).map(([k, v]) => `<button data-do="speed" data-id="${k}" aria-pressed="${k === store.speed}">${v[0]}</button>`).join('')}</div>`;
+const speed = () => `<div class="row speed" role="group" aria-label="말하기 속도와 자동 넘김"><span>속도</span>${Object.entries(SPEEDS).map(([k, v]) => `<button data-do="speed" data-id="${k}" aria-pressed="${k === store.speed}">${v[0]}</button>`).join('')}<button data-do="auto" aria-pressed="${store.auto}">자동 넘김 ${store.auto ? '켜짐' : '꺼짐'}</button></div>`;
 const head = t => `<header class="band blue" style="padding-block:14px"><div class="in"><div class="top"><b>${t}</b><button data-do="home">그만하기</button></div>${S.ids ? bar(S.i + (S.q && S.q.ok !== null || S.view === 'learn' ? 1 : 0), S.ids.length) : ''}</div></header>`;
 function render() {
   $('#app').innerHTML = V[S.view]();
@@ -217,7 +225,12 @@ const DO = {
   resume: () => { const r = store.resume; if (r.view === 'quiz' && r.q.ok !== null) { S = r; nextQ(); } else { go(r); sound(); } },
   subj: id => { store.subj = id; store.set = id === 'math' ? 'm1' : 's1'; stop(); save(); render(); },
   set: id => { store.set = id; save(); render(); },
-  say: id => { clearTimeout(timer); sayWord(id, S.view !== 'learn'); },
+  say: id => {
+    const me = S, i = S.i;
+    clearTimeout(timer);
+    // 외우는 중에 예시 단어를 들었으면, 보던 단어로 돌아와 자동 넘김을 이어 간다.
+    sayWord(id, S.view !== 'learn').then(f => { if (f && store.auto && S === me && S.view === 'learn' && S.i === i) sound(); });
+  },
   learn: () => { learn([...setIds(store.set)]); sound(); },
   test: m => { test(m, setIds(store.set)); sound(); },
   paper: () => { test('paper', PROBLEMS.map(p => p.id)); },
@@ -231,12 +244,12 @@ const DO = {
   speed: k => {
     store.speed = k; clearTimeout(timer); save(); render();
     if (S.view === 'learn') sound(); else if (S.view === 'home') sayWord($('.next [data-id]').dataset.id, false);
-    else if (S.q && (S.q.ok !== null || S.mode === 'ear' || S.mode === 'spell')) sayWord(answer(), S.q.ok !== null);
+    else if (S.q) S.q.ok !== null ? tell() : sound();
   },
   show: () => { S.shown = true; render(); },
-  auto: () => { store.auto = !store.auto; clearTimeout(timer); save(); render(); if (store.auto) sound(); },
+  auto: () => { store.auto = !store.auto; clearTimeout(timer); save(); render(); if (store.auto) { if (S.view === 'learn') sound(); else if (S.view === 'quiz' && S.q.ok) tell(); } },
   hide: () => { store.hide = !store.hide; S.shown = !store.hide; clearTimeout(timer); save(); render(); sound(); },
-  hear: () => { clearTimeout(timer); sayWord(answer(), S.q.ok !== null); }, hearboth: () => { clearTimeout(timer); sayWord(answer(), true); },
+  hear: () => S.q.ok !== null ? tell() : sound(), hearboth: () => tell(),
   pick: id => { S.q.pick = id; grade(id === answer()); },
   giveup: () => grade(false),
   nextq: () => nextQ(),
