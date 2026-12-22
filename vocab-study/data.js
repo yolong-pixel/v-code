@@ -169,8 +169,92 @@ generous|
 fearless|두려움 없는
 careless|` },
   // 수학 용어 단어장의 5~9쪽. "영어|뜻|묶음||쉬운 설명·예(또는 할 일)"
+  // 수학 1~4쪽: 먼저 외울 것(first). 4쪽의 연필 꺾쇠 표시는 p4 끝(교재 p.21 끝)에 있다.
+  { id: 'p1', math: true, first: true, name: '시험 안내', from: '단어장 1쪽', words: `
+quantitative reasoning|수리 추론|||수학적으로 생각해서 푸는 영역
+mathematics achievement|수학 성취도|||배운 수학 지식을 묻는 영역
+word problem|문장제|||글로 된 수학 문제
+quantitative comparison|수량 비교|||두 값 중 어느 쪽이 큰지 고르기
+answer choices|선택지|||A, B, C, D
+calculation / computation|계산|calc
+arithmetic|산수, 사칙연산|calc
+estimate|어림하다|about||대략의 값 구하기
+operation|연산|calc||+, −, ×, ÷
+formula|공식|expr
+concept|개념
+algebra|대수|||문자를 쓰는 수학
+geometry|기하, 도형
+measurement|측정|||길이, 무게, 시간 등
+data|자료|||표, 그래프의 정보
+unit|단위|||cm, hours, dollars
+scratch work|풀이 메모|||연습장 계산
+mental math|암산|calc` },
+  { id: 'p2', math: true, first: true, name: '식으로 바꾸는 말', from: '단어장 2쪽', words: `
+sum|합|sum||the sum of a and b = a + b
+total|총합|sum
+increased by|~만큼 증가한|up||x increased by 5 = x + 5
+more than|~보다 많은(큰)|up||3 more than x = x + 3
+difference|차|||큰 수 − 작은 수
+decreased by|~만큼 감소한|down||x decreased by 5 = x − 5
+less than / fewer than|~보다 적은(작은)|down||5 less than x = x − 5 (순서 주의)
+product|곱|mul||a × b
+times|배, 곱하기|mul||3 times x = 3x
+of|~의 (보통 곱하기)|mul||half of 10 = 5
+quotient|몫|quo||a ÷ b
+per|~당|each||miles per hour 시간당 마일
+divided by|~로 나눈|quo
+ratio of a to b|a 대 b의 비|ratio||a : b
+rate|비율, 속력|rate||1단위당 양
+percent of|~의 백분율|pct||30% of 80 = 0.3 × 80
+is / equals / gives|~이다, 같다|eq||=
+at least / no less than|적어도, 이상|||≥
+at most / no more than|많아야, 이하|||≤
+quantity|수량, 값
+expression|식|expr||3n − 7
+equation|방정식, 등식|expr||2x + 3 = 7` },
+  { id: 'p3', math: true, first: true, name: '식 세우기와 수량 비교', from: '단어장 3쪽', words: `
+translate|(말을 식으로) 바꾸다|sub
+unit rate|단위 비율|rate||1시간당, 1개당 값
+distance|거리
+average|평균
+twice|두 배|twice||twice x = 2x
+equally|똑같이|eq||shared equally 똑같이 나누기
+receive|받다
+length / width|가로(길이) / 세로(너비)|len
+rectangle|직사각형
+area / perimeter|넓이 / 둘레
+greater|더 큰|up
+equal|같은|eq
+relationship|관계|||크다, 작다, 같다
+cannot be determined|알 수 없다|||정보만으로 정할 수 없음
+variable|변수|||x, y, n
+positive / negative|양수 / 음수
+integer|정수|int||…, −1, 0, 1, …
+zero|0
+restriction / condition|제한 조건|||x > 0 같은 것
+simplify|간단히 하다, 약분하다
+drawn to scale|실제 비율대로 그린|||아니면 눈대중 금지` },
+  { id: 'p4', math: true, first: true, phrase: true, name: '문제 표현 (수량 비교)', from: '단어장 4쪽', words: `
+Which expression means ...?|어느 식이 ~을 뜻하는가|||말을 식으로 바꾸기
+How many ...?|몇 개인가|||개수 구하기
+How many more ...?|몇 개 더 많은가|||빼기
+How much greater ...?|얼마나 더 큰가|||빼기
+What is 25% of 60?|60의 25%는|||곱하기
+How long does the trip take?|얼마나 걸리는가, 이동 시간은|||시간 구하기, 거리 ÷ 속력
+Column A / Column B|A열 / B열|||두 값 비교
+The quantity in Column A is greater.|A열이 더 크다|||보기 A
+The quantity in Column B is greater.|B열이 더 크다|||보기 B
+The two quantities are equal.|두 값이 같다|||보기 C
+The relationship cannot be determined from the information given.|주어진 정보로는 알 수 없다|||보기 D` },
+  { id: 'p5', math: true, first: true, name: '비교 예제 단어', from: '단어장 4쪽', words: `
+given|~이 주어졌을 때|||Given x > 0
+any number|어떤 수든|||음수, 0, 분수 포함
+no additional information|추가 정보 없음
+squared|제곱한|||y² = y × y
+side length|변의 길이|len
+triangle|삼각형|tri` },
   { id: 'm1', math: true, name: '문장제 단어', from: '단어장 5쪽', words: `
-triangle inequality|삼각형의 변 길이 조건|||두 변의 합 > 나머지 한 변
+triangle inequality|삼각형의 변 길이 조건|tri||두 변의 합 > 나머지 한 변
 distribute|분배법칙을 쓰다|||2(n + 4) = 2n + 8
 fixed|정해진
 individual values|각각의 값|each
@@ -183,12 +267,12 @@ remain|남다
 reasonable|말이 되는|||답의 크기 점검
 backsolve|보기를 대입해 풀기|sub` },
   { id: 'm2', math: true, name: '문장제 유형', from: '단어장 5~6쪽', words: `
-constant rate|일정한 속력·비율|||계속 같은 빠르기
+constant rate|일정한 속력·비율|rate||계속 같은 빠르기
 machine / pack|기계 / 포장하다
-twice as many as|~의 두 배만큼
+twice as many as|~의 두 배만큼|twice
 mixture|혼합
 concentrate|원액, 농축액|||물에 타는 진한 액
-for every|~마다|||2 cups for every 6 cups
+for every|~마다|each||2 cups for every 6 cups
 trap|함정
 intermediate result|중간 결과|||아직 최종 답 아님
 irrelevant information|필요 없는 정보` },
@@ -199,11 +283,11 @@ factor|약수, 인수|factor||6의 약수: 1, 2, 3, 6
 factor pair|곱해서 그 수가 되는 짝|factor||2 × 3 = 6
 multiple|배수|||3, 6, 9
 prime number|소수(素數)|sosu||약수가 1과 자기 자신뿐
-whole number|0과 자연수|||0, 1, 2, …
+whole number|0과 자연수|int||0, 1, 2, …
 fraction|분수
 decimal|소수(小數)|sosu||0.75
-percent|퍼센트
-equivalent|값이 같은|||3/4 = 0.75 = 75%
+percent|퍼센트|pct
+equivalent|값이 같은|eq||3/4 = 0.75 = 75%
 greatest common factor (GCF)|최대공약수
 least common multiple (LCM)|최소공배수
 break apart|쪼개서 계산
@@ -222,7 +306,7 @@ round|반올림하다, 어림하다|about||198을 200으로
 substitution|대입|sub
 replace|바꿔 넣다|sub
 closest to|~에 가장 가까운|about
-consecutive integers|연속하는 정수|||16, 17, 18` },
+consecutive integers|연속하는 정수|int||16, 17, 18` },
   { id: 'm5', math: true, name: '비와 비율', from: '단어장 8쪽', words: `
 middle|가운데
 fee|수수료, 요금|money
@@ -237,7 +321,7 @@ solve|풀다
 unit price|단가|||1개 가격
 lower|더 낮은|down
 sale price|할인가|sale
-grow / increase|늘다 / 증가하다
+grow / increase|늘다 / 증가하다|up
 decrease|감소하다|down
 pattern|규칙|pattern
 sequence|수열|||규칙 있는 수의 나열
@@ -258,7 +342,7 @@ How much money remains?|남은 돈은 얼마인가|||전체 − 쓴 돈
 Which number is prime?|어느 수가 소수인가|||약수 확인
 What is ... written as a decimal?|~을 소수로 쓰면|||소수로 바꾸기
 Which fraction is equivalent to ...?|~과 같은 분수는|||값 비교
-How long does the trip take?|이동 시간은|||거리 ÷ 속력
+How long does the trip take?
 Which statement is true?|맞는 설명은|||보기 하나씩 확인
 Which value is closest to ...?|~에 가장 가까운 값은|||어림하기
 Simplify ...|간단히 하시오|||약분하기

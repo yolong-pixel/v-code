@@ -22,13 +22,16 @@ let store = { w: {}, subj: 'en', set: 's1', auto: true, hide: false, speed: 'slo
 try { store = { ...store, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
 // 천천히 듣기와 자동 넘김을 함께 쓰도록 바꾼 판: 예전에 꺼 둔 자동 넘김을 한 번만 다시 켠다. 그 뒤로는 고른 대로 유지된다.
 if (!store.both) { store.both = true; store.auto = true; }
+// 수학 1~4쪽을 먼저 외우도록, 이미 쓰던 기기에서도 수학의 첫 묶음을 한 번만 새 묶음으로 바꾼다.
+if (!store.first) { store.first = true; if (store.subj === 'math') store.set = 'p1'; }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} };
 const rec = id => store.w[id] || { s: 0, x: false };   // s: 연속 정답 수, x: 틀린 채로 남아 있음
 const done = id => rec(id).s >= 2;
 const mark = (id, ok) => { store.w[id] = ok ? { s: rec(id).s + 1, x: false } : { s: 0, x: true }; save(); };
 const wrongWords = () => ALL.filter(id => mine(id) && rec(id).x);
 const wrongProbs = () => PROBLEMS.map(p => p.id).filter(id => rec(id).x);
-const setIds = id => id === 'all' ? ALL.filter(mine) : SETS.find(s => s.id === id).ids;
+const FIRST = [...new Set(SETS.filter(s => s.first).flatMap(s => s.ids))];   // 수학에서 먼저 외울 1~4쪽
+const setIds = id => id === 'all' ? ALL.filter(mine) : id === 'first' ? FIRST : SETS.find(s => s.id === id).ids;
 
 /* ---------- 소리 ---------- */
 let clips = null, failed = false;
@@ -143,19 +146,22 @@ const row = id => { const w = WORDS[id]; return `<li><button class="spk" data-do
 const count = ids => ids.filter(done).length;
 const bar = (a, b) => `<div class="bar"><i style="width:${b ? a / b * 100 : 0}%"></i></div>`;
 
+const sets = list => `<div class="sets">${list.map(s => `<button data-do="set" data-id="${s.id}" aria-pressed="${s.id === store.set}">${s.name}<small>${s.from}<br>${count(s.ids)} / ${s.ids.length} 외움</small></button>`).join('')}</div>`;
+
 const V = {
   home() {
-    const math = store.subj === 'math', all = ALL.filter(mine);
-    const ids = setIds(store.set), nospell = !ids.some(typed), name = store.set === 'all' ? '전체 범위' : SETS.find(s => s.id === store.set).name;
+    const math = store.subj === 'math', all = math ? FIRST : ALL.filter(mine);
+    const ids = setIds(store.set), nospell = !ids.some(typed), name = store.set === 'all' ? '전체 범위' : store.set === 'first' ? '1~4쪽 전체' : SETS.find(s => s.id === store.set).name;
     const w = wrongWords(), wp = math ? [] : wrongProbs(), nx = ids.find(id => !done(id)) || ids[0], r = store.resume;
     return `<header class="band blue"><div class="in"><h1>ISEE 단어 암기장</h1>
-<p>${math ? '수학 용어 단어장 5~9쪽' : '12월 22일 표시까지, 영어 단어장 1~5쪽'}</p>
+<p>${math ? '먼저 외울 것, 수학 용어장 1~4쪽' : '12월 22일 표시까지, 영어 단어장 1~5쪽'}</p>
 <div class="subj"><button data-do="subj" data-id="en" aria-pressed="${!math}">영어</button><button data-do="subj" data-id="math" aria-pressed="${math}">수학 용어</button></div>
 <div class="next"><span class="en">${en(nx)}</span><button class="yel" data-do="say" data-id="${nx}">발음과 뜻 듣기</button></div>${speed()}
-<p>외운 ${math ? '수학 용어' : '영어 단어'} ${count(all)} / ${all.length}. 테스트에서 두 번 연속 맞히면 외운 단어가 돼요.</p>${bar(count(all), all.length)}</div></header>
+<p>외운 ${math ? '1~4쪽 용어' : '영어 단어'} ${count(all)} / ${all.length}. 테스트에서 두 번 연속 맞히면 외운 단어가 돼요.</p>${bar(count(all), all.length)}</div></header>
 <section class="band"><div class="in">
 ${r ? `<p style="margin-bottom:22px"><button class="yel" data-do="resume">하던 것 이어서 하기 (${r.view === 'learn' ? '외우기' : MODES[r.mode][0]} ${r.i + 1}/${r.ids.length})</button></p>` : ''}
-<h2>어디를 공부할까요?</h2><div class="sets">${[...SETS.filter(s => !!s.math === math), { id: 'all', name: '전체 범위', from: math ? '단어장 5~9쪽' : '교재 p.12~14', ids: all }].map(s => `<button data-do="set" data-id="${s.id}" aria-pressed="${s.id === store.set}">${s.name}<small>${s.from}<br>${count(s.ids)} / ${s.ids.length} 외움</small></button>`).join('')}</div>
+${math ? `<h2>먼저 외울 것 (1~4쪽)</h2>${sets([...SETS.filter(s => s.first), { id: 'first', name: '1~4쪽 전체', from: '단어장 1~4쪽', ids: FIRST }])}<h2 class="later">그다음 (5~9쪽)</h2>${sets([...SETS.filter(s => s.math && !s.first), { id: 'all', name: '전체 범위', from: '단어장 1~9쪽', ids: setIds('all') }])}`
+  : `<h2>어디를 공부할까요?</h2>${sets([...SETS.filter(s => !s.math), { id: 'all', name: '전체 범위', from: '교재 p.12~14', ids: all }])}`}
 <div class="sec"><h2>1. 듣고 외우기</h2><div class="acts"><button class="go" data-do="learn">${name} ${ids.length}개 듣고 외우기<small>영어 두 번, 뜻 한 번. 속도 ${SPEEDS[store.speed]?.[0] || '천천히'}, ${store.auto ? '자동으로 넘어가요' : '직접 넘겨요'}</small></button></div></div>
 <div class="sec"><h2>2. 테스트하기</h2><div class="acts">${['ear', 'spell', 'read', 'rev'].map(m => `<button data-do="test" data-id="${m}" ${m === 'spell' && nospell ? 'disabled' : ''}>${MODES[m][0]}<small>${m === 'spell' && nospell ? '이 묶음은 쓰기에서 빠져요' : MODES[m][1]}</small></button>`).join('')}${math ? '' : `<button data-do="paper">${MODES.paper[0]} 9개<small>${MODES.paper[1]}</small></button>`}</div></div>
 <div class="sec"><h2>3. 틀린 것 다시 하기</h2>${w.length || wp.length ? `<div class="acts">${w.length ? `<button class="yel" data-do="wlearn">틀린 단어 ${w.length}개 듣고 외우기<small>외운 뒤 바로 다시 테스트해요</small></button><button data-do="wtest">틀린 단어 ${w.length}개만 테스트<small>맞히면 이 목록에서 빠져요</small></button>` : ''}${wp.length ? `<button data-do="wpaper">틀린 인쇄물 문제 ${wp.length}개<small>맞히면 이 목록에서 빠져요</small></button>` : ''}</div>` : '<p class="soft">아직 틀린 것이 없어요. 테스트에서 틀리면 여기에 모여요.</p>'}</div>
@@ -223,7 +229,7 @@ function step(d) {
 const DO = {
   home: () => { const r = S.view === 'learn' || S.view === 'quiz' ? S : null; clearTimeout(timer); go({ view: 'home' }); store.resume = r; save(); render(); },
   resume: () => { const r = store.resume; if (r.view === 'quiz' && r.q.ok !== null) { S = r; nextQ(); } else { go(r); sound(); } },
-  subj: id => { store.subj = id; store.set = id === 'math' ? 'm1' : 's1'; stop(); save(); render(); },
+  subj: id => { store.subj = id; store.set = id === 'math' ? 'p1' : 's1'; stop(); save(); render(); },
   set: id => { store.set = id; save(); render(); },
   say: id => {
     const me = S, i = S.i;
