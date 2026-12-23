@@ -1,6 +1,55 @@
 // ISEE Middle Level Verbal 단어장 (p.12-19) 인쇄물의 1~5쪽을 그대로 옮긴 데이터.
 // 한 줄 = "영어|뜻|묶음". 묶음이 같은 단어는 뜻이 비슷하므로 객관식에서 서로의 오답으로 나오지 않는다.
 const SETS = [
+  // 12월 23일 숙제 인쇄물 3장(hw). 영어 단어장과 뜻풀이가 달라 따로 둔다.
+  { id: 'h1', hw: true, name: '숙제 1장', from: 'fear ~ evidence', words: `
+fear|두려움, 공포
+fearless|두려움이 없는, 용감한
+without|~없이
+demolish|철거하다, 완전히 파괴하다|gone
+eliminate|제거하다, 없애다|gone
+ignore|무시하다, 모른 척하다
+polish|닦다, 윤을 내다, 다듬다
+admire|존경하다, 감탄하다
+obedient|순종적인, 말을 잘 듣는
+reckless|무모한, 신중하지 못한|reck
+grateful|감사하는, 고마워하는
+skeptical|회의적인, 의심하는
+accept|받아들이다, 수락하다
+instead|대신에
+reliable|믿을 수 있는, 신뢰할 만한|bel
+evidence|증거, 근거` },
+  { id: 'h2', hw: true, name: '숙제 2장', from: 'composed ~ careless', words: `
+composed|침착한, 차분한
+scarce|부족한, 드문, 희귀한
+candid|솔직한, 숨김없는|honest
+honest and direct|정직하고 솔직한, 숨김없이 직접적인|honest
+quite|꽤, 상당히, 완전히|very
+bold|대담한, 용감한, 굵은
+identical|동일한, 똑같은
+cautious|조심스러운, 신중한
+aware|알고 있는, 인식하고 있는
+extremely|극도로, 매우|very
+wealthy|부유한, 재산이 많은
+plausible|그럴듯한, 타당해 보이는|bel
+believable|믿을 만한, 믿을 수 있는|bel
+obsolete|쓸모없게 된, 구식의
+outdated|시대에 뒤떨어진, 구식의
+novel|새로운, 참신한 / 소설
+frugal|검소한, 절약하는
+careless|부주의한, 조심성 없는|reck` },
+  // 비교(cmp)에서는 셋째 칸이 묶음이 아니라 짝이다. 짝의 뜻은 객관식 보기에 꼭 함께 나온다.
+  { id: 'h3', hw: true, cmp: true, name: '헷갈리는 단어 비교', from: '숙제 3장', words: `
+fear|두려움|fearless||비교: fearless 두려움이 없는
+fearless|두려움이 없는|fear||비교: fear 두려움
+plausible|논리적으로 그럴듯한|believable||비교: believable 믿을 수 있는
+believable|믿을 수 있는|plausible||비교: plausible 논리적으로 그럴듯한
+obsolete|더 이상 사용되지 않는, 폐물이 된|outdated||비교: outdated 유행이나 시대에 뒤처진
+outdated|유행이나 시대에 뒤처진|obsolete||비교: obsolete 더 이상 사용되지 않는, 폐물이 된
+candid|솔직하고 숨김없는|honest and direct||비교: honest and direct 정직하고 직접적인
+honest and direct|정직하고 직접적인|candid||비교: candid 솔직하고 숨김없는
+frugal|돈이나 자원을 아껴 쓰는|careless||비교: careless 부주의한
+careless|부주의한|frugal||비교: frugal 돈이나 자원을 아껴 쓰는` },
   { id: 's1', name: '시험 용어', from: '교재 p.12', words: `
 verbal reasoning|언어 추론
 synonym|동의어
@@ -368,13 +417,13 @@ const PROBLEMS = [
 ];
 
 // 단어 사전: 뜻이 빈 줄은 앞에서 이미 나온 단어를 다시 가리킨다.
-// 수학은 replace처럼 영어 단어장과 뜻이 다른 단어가 있어 id 앞에 m:을 붙여 구분한다.
+// 수학과 숙제에는 영어 단어장과 뜻풀이가 다른 단어가 있어 id 앞에 m:, h:, c:(비교)를 붙여 구분한다.
 const WORDS = {};
 for (const s of SETS) {
   s.ids = s.words.trim().split('\n').map(line => {
     const [en, ko, group, ex, note] = line.split('|');
-    const id = (s.math ? 'm:' : '') + en;
-    if (ko) WORDS[id] = { en, ko, group: group || '', ex: ex ? ex.split(', ') : [], note: note || '', affix: !!s.affix, phrase: !!s.phrase, math: !!s.math, set: s.id };
+    const pre = s.math ? 'm:' : s.cmp ? 'c:' : s.hw ? 'h:' : '', id = pre + en;
+    if (ko) WORDS[id] = { en, ko, group: s.cmp ? '' : group || '', pair: s.cmp ? pre + group : '', ex: ex ? ex.split(', ') : [], note: note || '', affix: !!s.affix, phrase: !!s.phrase, subj: s.math ? 'math' : s.hw ? 'hw' : 'en', set: s.id };
     return id;
   });
 }

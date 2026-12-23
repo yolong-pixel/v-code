@@ -56,7 +56,7 @@ button:disabled{opacity:.45;cursor:default}
 .score{font-size:clamp(56px,16vw,104px);font-weight:800;line-height:1}
 #live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .subj{display:flex;gap:8px;margin-top:16px}
-.subj button{background:#ffffff26;color:#fff;min-width:96px}.subj [aria-pressed=true]{background:#fff;color:#1b2a8f}
+.subj button{background:#ffffff26;color:#fff;flex:0 1 auto;padding-inline:14px;white-space:nowrap}.subj [aria-pressed=true]{background:#fff;color:#1b2a8f}
 .long{font-size:clamp(26px,7vw,44px)}
 .speed{margin:0 0 18px}.speed button{background:#ffffff26;padding-inline:12px}
 .stage .speed{justify-content:center;margin:26px 0 0}.stage .speed button{background:var(--tint)}
