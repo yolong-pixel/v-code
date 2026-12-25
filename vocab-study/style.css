@@ -60,5 +60,5 @@ button:disabled{opacity:.45;cursor:default}
 .long{font-size:clamp(26px,7vw,44px)}
 .speed{margin:0 0 18px}.speed button{background:#ffffff26;padding-inline:12px}
 .stage .speed{justify-content:center;margin:26px 0 0}.stage .speed button{background:var(--tint)}
-.speed [aria-pressed=true],.stage .speed [aria-pressed=true]{background:var(--mark);color:#141a33}
+.speed [aria-pressed=true],.stage [aria-pressed=true],.stage .speed [aria-pressed=true]{background:var(--mark);color:#141a33}
 .later{margin-top:34px}

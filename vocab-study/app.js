@@ -18,7 +18,7 @@ const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 
 /* ---------- 저장: 이 기기의 브라우저에만 남는다 ---------- */
 const KEY = 'isee-vocab-v1';
-let store = { w: {}, subj: 'hw', set: 'h1', auto: true, hide: false, speed: 'slow', resume: null };
+let store = { w: {}, subj: 'hw', set: 'h1', auto: true, loop: true, hide: false, speed: 'slow', resume: null };
 try { store = { ...store, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
 // 천천히 듣기와 자동 넘김을 함께 쓰도록 바꾼 판: 예전에 꺼 둔 자동 넘김을 한 번만 다시 켠다. 그 뒤로는 고른 대로 유지된다.
 if (!store.both) { store.both = true; store.auto = true; }
@@ -172,11 +172,11 @@ ${math ? `<h2>먼저 외울 것 (1~4쪽)</h2>${sets([...SETS.filter(s => s.first
   },
   learn() {
     const id = S.ids[S.i], w = WORDS[id], last = S.i + 1 === S.ids.length;
-    return `${head(`외우기 ${S.i + 1} / ${S.ids.length}`)}<section class="band"><div class="in stage">
+    return `${head(`외우기 ${S.i + 1} / ${S.ids.length}${S.lap > 1 ? ` (${S.lap}번째)` : ''}`)}<section class="band"><div class="in stage">
 <p class="big en${w.phrase ? ' long' : ''}">${en(id)}</p><p class="mean">${S.shown ? w.ko : '<button data-do="show">뜻 보기</button>'}</p>${S.shown && w.note ? `<p class="soft">${esc(w.note)}</p>` : ''}
 ${w.ex.length ? `<div class="row ctr">${w.ex.map(e => `<button data-do="say" data-id="${e}"><span class="en">${e}</span>${S.shown ? ' ' + WORDS[e].ko : ''}</button>`).join('')}</div>` : ''}
 <div class="row ctr"><button data-do="prev" ${S.i ? '' : 'disabled'}>이전</button><button class="yel" data-do="replay">다시 듣기</button><button class="go" data-do="next">${last ? '다 외웠어요, 테스트' : '다음'}</button></div>
-<div class="row ctr"><button data-do="hide" aria-pressed="${store.hide}">뜻 가리기 ${store.hide ? '켜짐' : '꺼짐'}</button></div>${speed()}</div></section>`;
+<div class="row ctr">${last ? '<button data-do="restart">처음부터 다시</button>' : '<button data-do="totest">테스트로 가기</button>'}<button data-do="loop" aria-pressed="${store.loop}">반복 듣기 ${store.loop ? '켜짐' : '꺼짐'}</button><button data-do="hide" aria-pressed="${store.hide}">뜻 가리기 ${store.hide ? '켜짐' : '꺼짐'}</button></div>${speed()}</div></section>`;
   },
   quiz() {
     const q = S.q, a = answer(), over = q.ok !== null, w = WORDS[a];
@@ -213,7 +213,9 @@ function render() {
 function sound() {
   if (S.view === 'learn') {
     const me = S, i = S.i, id = S.ids[i], w = WORDS[id];
-    const fin = f => { if (f && store.auto && S === me && S.i === i && i + 1 < S.ids.length) timer = setTimeout(() => step(1), 900 / rate()); };
+    // 마지막 단어까지 들었으면 반복이 켜져 있을 때 조금 더 쉬고 처음으로 돌아간다.
+    const last = i + 1 === S.ids.length;
+    const fin = f => { if (f && store.auto && S === me && S.i === i && (!last || store.loop)) timer = setTimeout(() => last ? restart() : step(1), (last ? 1800 : 900) / rate()); };
     say(w.affix ? enOf(id) : [['en', w.en], ['en', w.en]]).then(async f => {
       if (!f || S !== me || S.i !== i) return;
       if (!S.shown) { const my = turn; await wait(1500); if (my !== turn) return; S.shown = true; render(); }
@@ -227,6 +229,11 @@ function step(d) {
   if (n < S.ids.length) { S.i = n; S.shown = !store.hide; go(S); }
   else test(S.mode || 'ear', S.retry || S.ids, (S.round || 0) + 1);
   sound();
+}
+// 외우던 묶음을 첫 단어부터 다시. lap은 몇 번째 듣는지 센다.
+function restart() {
+  S.i = 0; S.lap = (S.lap || 1) + 1; S.shown = !store.hide;
+  go(S); sound();
 }
 const DO = {
   home: () => { const r = S.view === 'learn' || S.view === 'quiz' ? S : null; clearTimeout(timer); go({ view: 'home' }); store.resume = r; save(); render(); },
@@ -248,6 +255,13 @@ const DO = {
   'again-learn': () => { const r = S; learn(studyIds(r.mode, r.wrong), r.mode); S.retry = r.wrong; S.round = r.round; keep(); sound(); },
   'again-test': () => { test(S.mode, S.wrong, S.round + 1); sound(); },
   prev: () => step(-1), next: () => step(1),
+  restart: () => restart(),
+  totest: () => { S.i = S.ids.length - 1; step(1); },
+  loop: () => {
+    store.loop = !store.loop; save(); render();
+    // 마지막 단어에서 켜면 바로 이어지도록 그 단어를 다시 들려주고, 끄면 처음으로 가려던 것을 멈춘다.
+    if (S.i + 1 === S.ids.length) { clearTimeout(timer); if (store.loop && store.auto) sound(); }
+  },
   replay: () => { clearTimeout(timer); sound(); },
   speed: k => {
     store.speed = k; clearTimeout(timer); save(); render();
