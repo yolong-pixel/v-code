@@ -55,10 +55,12 @@ button:disabled{opacity:.45;cursor:default}
 .fb b.r{color:var(--good);font-size:20px}.fb b.w{color:var(--bad);font-size:20px}
 .score{font-size:clamp(56px,16vw,104px);font-weight:800;line-height:1}
 #live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.subj{display:flex;gap:8px;margin-top:16px}
+.subj{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .subj button{background:#ffffff26;color:#fff;flex:0 1 auto;padding-inline:14px;white-space:nowrap}.subj [aria-pressed=true]{background:#fff;color:#1b2a8f}
 .long{font-size:clamp(26px,7vw,44px)}
 .speed{margin:0 0 18px}.speed button{background:#ffffff26;padding-inline:12px}
 .stage .speed{justify-content:center;margin:26px 0 0}.stage .speed button{background:var(--tint)}
 .speed [aria-pressed=true],.stage [aria-pressed=true],.stage .speed [aria-pressed=true]{background:var(--mark);color:#141a33}
 .later{margin-top:34px}
+.plan{margin:0 0 34px;padding-left:1.3em}.plan li{margin:4px 0}
+.easy{margin-top:12px}

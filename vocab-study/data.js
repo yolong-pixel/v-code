@@ -1,6 +1,153 @@
 // ISEE Middle Level Verbal 단어장 (p.12-19) 인쇄물의 1~5쪽을 그대로 옮긴 데이터.
 // 한 줄 = "영어|뜻|묶음". 묶음이 같은 단어는 뜻이 비슷하므로 객관식에서 서로의 오답으로 나오지 않는다.
 const SETS = [
+  // 12월 30일 단어 시험: "Part One: Synonyms (Q1~20)" 인쇄물(test). 여섯째 칸은 인쇄물의 Easy English.
+  // 두 번 나온 7개(crowded, cautious, cheerful, repair, ordinary, wealthy, permanent)는 두 뜻풀이를 합쳐 한 번만 적었다.
+  { id: 't1', test: true, name: 'Q1~5', from: 'amend ~ translate', words: `
+amend|수정하다|q1|||change to make better
+announce|발표하다||||tell everyone
+copy|복사하다||||make the same thing
+reject|거절하다||||say no to
+revise|개정하다|q1|||change and improve
+ravage|황폐화하다|q2|||damage badly
+devastate|초토화하다|q2|||destroy badly
+inspect|점검하다|look|||check carefully
+organize|정리하다||||put in order
+protect|보호하다||||keep safe
+rebuke|꾸짖다|q3|||speak angrily to
+amuse|즐겁게 하다||||make someone smile
+assist|돕다||||help
+question|질문하다, 의문을 품다||||ask about, doubt
+scold|야단치다|q3|||tell off
+sparse|드문, 희박한|q4|||thinly spread
+crowded|붐비는, 빽빽한||||full of people or things
+fertile|비옥한||||good for growing
+orderly|질서 있는||||neat
+scant|부족한, 얼마 안 되는|q4|||very little
+abridge|축약하다|q5|||make shorter
+expand|확장하다||||make bigger
+praise|칭찬하다||||say good things about
+shorten|줄이다|q5|||make short
+translate|번역하다||||change the language` },
+  { id: 't2', test: true, name: 'Q6~10', from: 'callous ~ replace', words: `
+callous|냉담한|q6|||not caring about others
+cautious|조심스러운, 신중한|care|||careful
+cheerful|명랑한, 쾌활한||||happy
+insensitive|둔감한, 무신경한|q6|||not noticing feelings
+obedient|순종적인||||doing what you're told
+cryptic|아리송한, 비밀스러운|q7|||hard to understand
+celebrated|유명한||||famous and admired
+nearby|가까운||||close
+polished|윤이 나는, 세련된||||smooth, well done
+puzzling|헷갈리게 하는|q7|||confusing
+discern|알아차리다, 분별하다|q8|||notice or understand
+detect|감지하다|q8|||find or notice
+ignore|무시하다||||pay no attention to
+repair|수리하다, 고치다|q10|||fix
+summarize|요약하다||||tell the main points
+fervent|열렬한|q9|||full of strong feeling
+doubtful|의심스러운|unsure|||not sure
+ordinary|평범한, 보통의||||normal
+passionate|열정적인|q9|||showing strong feelings
+private|사적인||||not public
+restore|복원하다|q10|||bring back to before
+observe|관찰하다|look|||watch
+remove|제거하다||||take away
+repair
+replace|교체하다||||put a new one in` },
+  { id: 't3', test: true, name: 'Q11~15', from: 'discreet ~ patient', words: `
+discreet|신중한|care|||careful not to embarrass
+noisy|시끄러운||||loud
+obvious|분명한||||easy to see
+reckless|무모한|q15|||not careful, risky
+tactful|눈치 있는, 재치 있는|care|||polite and careful
+mitigate|완화하다|q12|||make less bad
+alleviate|경감하다|q12|||make pain or trouble less
+examine|조사하다|look|||look at closely
+intensify|강화하다||||make stronger
+predict|예측하다||||say what will happen
+destitute|극빈한|q13|||without money or food
+crowded
+grateful|감사하는||||thankful
+impoverished|빈곤한|q13|||very poor
+wealthy|부유한||||rich
+intricate|복잡하고 정교한|q14|||very detailed
+brief|짧은||||short
+complex|복잡한|q14|||having many parts
+fragile|깨지기 쉬운||||easy to break
+ordinary
+negligent|태만한, 부주의한|q15|||not taking proper care
+alert|경계하는|care|||watching carefully
+careless|부주의한|q15|||not careful
+generous|너그러운|q18|||happy to give
+patient|참을성 있는||||able to wait calmly` },
+  { id: 't4', test: true, name: 'Q16~20', from: 'reluctant ~ thorough', words: `
+reluctant|꺼리는|q16|||not wanting to
+certain|확신하는|sure|||sure
+cheerful
+disinclined|내키지 않는|q16|||unwilling
+eager|열망하는|q9|||wanting very much
+tentative|잠정적인|q17|||not final yet
+confident|자신 있는|sure|||sure of yourself
+exact|정확한||||completely correct
+permanent|영구적인, 영속적인||||lasting forever
+provisional|임시의|q17|||for now only
+benevolent|자애로운|q18|||kind and helpful
+cautious
+kindhearted|마음씨 착한|q18|||warm and kind
+strict|엄격한||||firm about rules
+wealthy
+inevitable|불가피한|q19|||sure to happen
+distant|먼||||far away
+preventable|예방 가능한||||can be stopped
+unavoidable|피할 수 없는|q19|||cannot be stopped
+uncertain|불확실한|unsure|||not sure
+superficial|피상적인|q20|||only on the surface
+hidden|숨겨진||||not seen
+permanent
+shallow|얕은|q20|||not deep
+thorough|철저한||||complete and careful` },
+  { id: 't5', test: true, name: '같은 뜻 짝 20쌍', from: '문제 단어와 정답', words: `
+amend
+revise
+ravage
+devastate
+rebuke
+scold
+sparse
+scant
+abridge
+shorten
+callous
+insensitive
+cryptic
+puzzling
+discern
+detect
+fervent
+passionate
+restore
+repair
+discreet
+tactful
+mitigate
+alleviate
+destitute
+impoverished
+intricate
+complex
+negligent
+careless
+reluctant
+disinclined
+tentative
+provisional
+benevolent
+kindhearted
+inevitable
+unavoidable
+superficial
+shallow` },
   // 12월 23일 숙제 인쇄물 3장(hw). 영어 단어장과 뜻풀이가 달라 따로 둔다.
   { id: 'h1', hw: true, name: '숙제 1장', from: 'fear ~ evidence', words: `
 fear|두려움, 공포
@@ -405,6 +552,27 @@ Find the next term.|다음 항을 구하시오|||규칙 찾기` },
 
 // 인쇄물 3~4쪽의 문제표. 문장 완성은 인쇄물에 문장 없이 핵심어만 있어 핵심어를 그대로 쓴다.
 const PROBLEMS = [
+  // 시험 인쇄물 Q1~20. 인쇄물에는 정답 표시가 없어, Easy English와 뜻을 보고 정답(a)을 정했다.
+  { id: 't:q1', test: true, kind: '동의어', cue: ['t:amend'], a: 't:revise', x: ['t:announce', 't:copy', 't:reject'] },
+  { id: 't:q2', test: true, kind: '동의어', cue: ['t:ravage'], a: 't:devastate', x: ['t:inspect', 't:organize', 't:protect'] },
+  { id: 't:q3', test: true, kind: '동의어', cue: ['t:rebuke'], a: 't:scold', x: ['t:amuse', 't:assist', 't:question'] },
+  { id: 't:q4', test: true, kind: '동의어', cue: ['t:sparse'], a: 't:scant', x: ['t:crowded', 't:fertile', 't:orderly'] },
+  { id: 't:q5', test: true, kind: '동의어', cue: ['t:abridge'], a: 't:shorten', x: ['t:expand', 't:praise', 't:translate'] },
+  { id: 't:q6', test: true, kind: '동의어', cue: ['t:callous'], a: 't:insensitive', x: ['t:cautious', 't:cheerful', 't:obedient'] },
+  { id: 't:q7', test: true, kind: '동의어', cue: ['t:cryptic'], a: 't:puzzling', x: ['t:celebrated', 't:nearby', 't:polished'] },
+  { id: 't:q8', test: true, kind: '동의어', cue: ['t:discern'], a: 't:detect', x: ['t:ignore', 't:repair', 't:summarize'] },
+  { id: 't:q9', test: true, kind: '동의어', cue: ['t:fervent'], a: 't:passionate', x: ['t:doubtful', 't:ordinary', 't:private'] },
+  { id: 't:q10', test: true, kind: '동의어', cue: ['t:restore'], a: 't:repair', x: ['t:observe', 't:remove', 't:replace'] },
+  { id: 't:q11', test: true, kind: '동의어', cue: ['t:discreet'], a: 't:tactful', x: ['t:noisy', 't:obvious', 't:reckless'] },
+  { id: 't:q12', test: true, kind: '동의어', cue: ['t:mitigate'], a: 't:alleviate', x: ['t:examine', 't:intensify', 't:predict'] },
+  { id: 't:q13', test: true, kind: '동의어', cue: ['t:destitute'], a: 't:impoverished', x: ['t:crowded', 't:grateful', 't:wealthy'] },
+  { id: 't:q14', test: true, kind: '동의어', cue: ['t:intricate'], a: 't:complex', x: ['t:brief', 't:fragile', 't:ordinary'] },
+  { id: 't:q15', test: true, kind: '동의어', cue: ['t:negligent'], a: 't:careless', x: ['t:alert', 't:generous', 't:patient'] },
+  { id: 't:q16', test: true, kind: '동의어', cue: ['t:reluctant'], a: 't:disinclined', x: ['t:certain', 't:cheerful', 't:eager'] },
+  { id: 't:q17', test: true, kind: '동의어', cue: ['t:tentative'], a: 't:provisional', x: ['t:confident', 't:exact', 't:permanent'] },
+  { id: 't:q18', test: true, kind: '동의어', cue: ['t:benevolent'], a: 't:kindhearted', x: ['t:cautious', 't:strict', 't:wealthy'] },
+  { id: 't:q19', test: true, kind: '동의어', cue: ['t:inevitable'], a: 't:unavoidable', x: ['t:distant', 't:preventable', 't:uncertain'] },
+  { id: 't:q20', test: true, kind: '동의어', cue: ['t:superficial'], a: 't:shallow', x: ['t:hidden', 't:permanent', 't:thorough'] },
   { id: 'q1', kind: '동의어', cue: ['meticulous'], a: 'careful', x: ['careless', 'ordinary', 'rapid'] },
   { id: 'q2', kind: '동의어', cue: ['reluctant'], a: 'hesitant', x: ['eager', 'proud', 'silent'] },
   { id: 'q3', kind: '동의어', cue: ['abundant'], a: 'plentiful', x: ['private', 'useful', 'weak'] },
@@ -420,10 +588,12 @@ const PROBLEMS = [
 // 수학과 숙제에는 영어 단어장과 뜻풀이가 다른 단어가 있어 id 앞에 m:, h:, c:(비교)를 붙여 구분한다.
 const WORDS = {};
 for (const s of SETS) {
-  s.ids = s.words.trim().split('\n').map(line => {
-    const [en, ko, group, ex, note] = line.split('|');
-    const pre = s.math ? 'm:' : s.cmp ? 'c:' : s.hw ? 'h:' : '', id = pre + en;
-    if (ko) WORDS[id] = { en, ko, group: s.cmp ? '' : group || '', pair: s.cmp ? pre + group : '', ex: ex ? ex.split(', ') : [], note: note || '', affix: !!s.affix, phrase: !!s.phrase, subj: s.math ? 'math' : s.hw ? 'hw' : 'en', set: s.id };
+  s.ids = [...new Set(s.words.trim().split('\n').map(line => {
+    const [en, ko, group, ex, note, easy] = line.split('|');
+    const pre = s.math ? 'm:' : s.cmp ? 'c:' : s.hw ? 'h:' : s.test ? 't:' : '', id = pre + en;
+    if (ko) WORDS[id] = { en, ko, group: s.cmp ? '' : group || '', pair: s.cmp ? pre + group : '', ex: ex ? ex.split(', ') : [], note: note || '', easy: easy || '', affix: !!s.affix, phrase: !!s.phrase, subj: s.math ? 'math' : s.hw ? 'hw' : s.test ? 'test' : 'en', set: s.id };
     return id;
-  });
+  }))];
 }
+// 시험 단어를 외울 때 같은 뜻 짝을 함께 보여 준다.
+for (const p of PROBLEMS.filter(p => p.test)) for (const [x, y] of [[p.cue[0], p.a], [p.a, p.cue[0]]]) WORDS[x].note = `같은 뜻: ${WORDS[y].en} ${WORDS[y].ko}`;
