@@ -1,6 +1,112 @@
 // ISEE Middle Level Verbal 단어장 (p.12-19) 인쇄물의 1~5쪽을 그대로 옮긴 데이터.
 // 한 줄 = "영어|뜻|묶음". 묶음이 같은 단어는 뜻이 비슷하므로 객관식에서 서로의 오답으로 나오지 않는다.
 const SETS = [
+  // 1월 3일까지 숙제: "Part Two: Sentence Completion (Q1~17 선택지)" 인쇄물. 겹치는 단어는 뜻풀이를 합쳐 한 번만 적었다.
+  { id: 'c1', test: true, part2: true, name: '문장 완성 Q1~5', from: 'unanimous ~ speculative', words: `
+unanimous|만장일치의||||everyone agrees
+disputed|논란이 있는|unsure|||argued about
+temporary|일시적인|q17|||for a short time
+uncertain
+premature|시기상조의|soon|||too early
+ceremonial|의례적인||||for a formal event
+impartial|공정한||||fair to all sides
+routine|일상적인|usual|||usual, everyday
+flexible|유연한, 융통성 있는|flex|||easy to bend or change
+antiquated|구식의||||very old-fashioned
+convenient|편리한|flex|||easy to use
+costly|비용이 많이 드는|cost|||expensive
+versatile|다용도의|flex|||useful in many ways
+fragile
+decorative|장식용의||||used to look pretty
+expensive|비싼|cost|||costing a lot
+obscure|모호한, 잘 알려지지 않은|q7|||unclear, little known
+succinct|간결한|short|||short and clear
+repetitive|반복적인||||saying things again
+speculative|추측에 근거한|unsure|||based on guessing` },
+  { id: 'c2', test: true, part2: true, name: '문장 완성 Q6~10', from: 'pleasant ~ accidental', words: `
+pleasant|기분 좋은|happy|||nice
+subtle|미묘한|hide|||hard to notice
+accidental|우연한, 우발적인|spon|||not planned
+dramatic|극적인||||big and sudden
+suspicious|의심하는|trust|||not trusting
+silent|조용한|quiet|||quiet
+competitive|경쟁적인||||wanting to win
+cooperative|협력적인||||working together
+abundant|풍부한|many|||more than enough
+varied|다양한||||of many kinds
+timely|시기적절한||||at the right time
+meager|빈약한|q4|||too little
+wary|경계하는|care trust|||careful, not trusting
+delighted|아주 기뻐하는|happy|||very happy
+indifferent|무관심한|q6|||not caring, not interested
+obedient
+incomplete|불완전한, 미비한||||not finished, missing parts
+consistent|일관된|last|||staying the same
+deceptive|속이는, 현혹하는||||misleading
+accidental` },
+  { id: 'c3', test: true, part2: true, name: '문장 완성 Q11~17', from: 'spontaneous ~ fortunate', words: `
+spontaneous|자발적인|spon|||happening naturally
+muted|소리를 죽인|quiet|||quiet, soft
+rehearsed|미리 연습한||||practiced before
+reluctant
+flexible
+generous
+precise|정밀한|exact|||very exact
+approximate|대략적인||||close but not exact
+reserved|내성적인, 차분한|quiet|||quiet about feelings
+confused|혼란스러운|q7|||not understanding
+boastful|뽐내는||||showing off
+reckless
+indifferent
+receptive|수용적인|flex|||open to ideas
+unaware|모르는||||not knowing
+resistant|저항하는|q16 stub|||against change
+ordinary
+incomplete
+exaggerated|과장된||||made to sound bigger
+credible|믿을 만한||||believable
+methodical|체계적인|order care|||careful, step by step
+improvised|즉흥적인|spon|||made up on the spot
+hasty|성급한|soon q15|||too fast
+casual|대충 하는, 편안한|q15|||relaxed, not careful
+stubborn|고집 센|stub|||not changing your mind
+resourceful|수완 있는||||good at solving problems
+inexperienced|경험이 부족한||||new to something
+fortunate|운 좋은||||lucky` },
+  { id: 'c4', test: true, part2: true, name: '비슷한 말, 반대말', from: '두 단어씩 함께 외우기', words: `
+meager
+scant
+precise
+exact
+temporary
+provisional
+wary
+cautious
+costly
+expensive
+succinct
+brief
+routine
+ordinary
+obscure
+cryptic
+sparse
+crowded
+impoverished
+wealthy
+permanent
+abundant
+cooperative
+competitive
+receptive
+resistant
+approximate
+spontaneous
+rehearsed
+reserved
+boastful
+expand
+shorten` },
   // 12월 30일 단어 시험: "Part One: Synonyms (Q1~20)" 인쇄물(test). 여섯째 칸은 인쇄물의 Easy English.
   // 두 번 나온 7개(crowded, cautious, cheerful, repair, ordinary, wealthy, permanent)는 두 뜻풀이를 합쳐 한 번만 적었다.
   { id: 't1', test: true, name: 'Q1~5', from: 'amend ~ translate', words: `
@@ -22,7 +128,7 @@ scold|야단치다|q3|||tell off
 sparse|드문, 희박한|q4|||thinly spread
 crowded|붐비는, 빽빽한||||full of people or things
 fertile|비옥한||||good for growing
-orderly|질서 있는||||neat
+orderly|질서 있는|order|||neat
 scant|부족한, 얼마 안 되는|q4|||very little
 abridge|축약하다|q5|||make shorter
 expand|확장하다||||make bigger
@@ -32,9 +138,9 @@ translate|번역하다||||change the language` },
   { id: 't2', test: true, name: 'Q6~10', from: 'callous ~ replace', words: `
 callous|냉담한|q6|||not caring about others
 cautious|조심스러운, 신중한|care|||careful
-cheerful|명랑한, 쾌활한||||happy
+cheerful|명랑한, 쾌활한|happy|||happy
 insensitive|둔감한, 무신경한|q6|||not noticing feelings
-obedient|순종적인||||doing what you're told
+obedient|순종적인, 순종하는||||doing what you're told
 cryptic|아리송한, 비밀스러운|q7|||hard to understand
 celebrated|유명한||||famous and admired
 nearby|가까운||||close
@@ -46,8 +152,8 @@ ignore|무시하다||||pay no attention to
 repair|수리하다, 고치다|q10|||fix
 summarize|요약하다||||tell the main points
 fervent|열렬한|q9|||full of strong feeling
-doubtful|의심스러운|unsure|||not sure
-ordinary|평범한, 보통의||||normal
+doubtful|의심스러운|unsure trust|||not sure
+ordinary|평범한, 보통의|usual|||normal
 passionate|열정적인|q9|||showing strong feelings
 private|사적인||||not public
 restore|복원하다|q10|||bring back to before
@@ -72,25 +178,25 @@ grateful|감사하는||||thankful
 impoverished|빈곤한|q13|||very poor
 wealthy|부유한||||rich
 intricate|복잡하고 정교한|q14|||very detailed
-brief|짧은||||short
+brief|짧은|short|||short
 complex|복잡한|q14|||having many parts
-fragile|깨지기 쉬운||||easy to break
+fragile|깨지기 쉬운, 부서지기 쉬운||||easy to break
 ordinary
 negligent|태만한, 부주의한|q15|||not taking proper care
 alert|경계하는|care|||watching carefully
 careless|부주의한|q15|||not careful
-generous|너그러운|q18|||happy to give
+generous|너그러운, 후한, 넉넉한|q18 many|||happy to give
 patient|참을성 있는||||able to wait calmly` },
   { id: 't4', test: true, name: 'Q16~20', from: 'reluctant ~ thorough', words: `
-reluctant|꺼리는|q16|||not wanting to
+reluctant|꺼리는, 마지못한|q16|||not wanting to
 certain|확신하는|sure|||sure
 cheerful
 disinclined|내키지 않는|q16|||unwilling
 eager|열망하는|q9|||wanting very much
 tentative|잠정적인|q17|||not final yet
 confident|자신 있는|sure|||sure of yourself
-exact|정확한||||completely correct
-permanent|영구적인, 영속적인||||lasting forever
+exact|정확한|exact|||completely correct
+permanent|영구적인, 영속적인|last|||lasting forever
 provisional|임시의|q17|||for now only
 benevolent|자애로운|q18|||kind and helpful
 cautious
@@ -103,10 +209,10 @@ preventable|예방 가능한||||can be stopped
 unavoidable|피할 수 없는|q19|||cannot be stopped
 uncertain|불확실한|unsure|||not sure
 superficial|피상적인|q20|||only on the surface
-hidden|숨겨진||||not seen
+hidden|숨겨진|hide|||not seen
 permanent
 shallow|얕은|q20|||not deep
-thorough|철저한||||complete and careful` },
+thorough|철저한|care order|||complete and careful` },
   { id: 't5', test: true, name: '같은 뜻 짝 20쌍', from: '문제 단어와 정답', words: `
 amend
 revise
@@ -552,6 +658,41 @@ Find the next term.|다음 항을 구하시오|||규칙 찾기` },
 
 // 인쇄물 3~4쪽의 문제표. 문장 완성은 인쇄물에 문장 없이 핵심어만 있어 핵심어를 그대로 쓴다.
 const PROBLEMS = [
+  // 시험지 단어로 새로 지은 문장 완성 문제. 시험지에 있는 문장이 아니다.
+  { id: 't:s1', test: true, sent: true, kind: '문장', text: "All twelve judges picked the same winner, so the vote was ___.", cue: [], a: 't:unanimous', x: ["t:disputed", "t:temporary", "t:uncertain"], why: "All twelve, the same: 모두 똑같이 골랐어요.", ko: "심사위원 열두 명이 모두 같은 우승자를 골라서, 투표는 ( )였다." },
+  { id: 't:s2', test: true, sent: true, kind: '문장', text: "It would be ___ to celebrate now, because the game is only half over.", cue: [], a: 't:premature', x: ["t:ceremonial", "t:impartial", "t:routine"], why: "only half over: 아직 끝나지 않아 너무 일러요.", ko: "경기가 아직 반밖에 안 끝났으니, 지금 축하하는 것은 ( )." },
+  { id: 't:s3', test: true, sent: true, kind: '문장', text: "Next to the new tablets, the school's thirty-year-old computers looked ___.", cue: [], a: 't:antiquated', x: ["t:flexible", "t:convenient", "t:costly"], why: "thirty-year-old: 아주 오래된 것이에요.", ko: "새 태블릿 옆에 있으니, 학교의 30년 된 컴퓨터는 ( ) 보였다." },
+  { id: 't:s4', test: true, sent: true, kind: '문장', text: "This ___ jacket can be a raincoat, a blanket, or even a small tent.", cue: [], a: 't:versatile', x: ["t:fragile", "t:decorative", "t:expensive"], why: "쓰임이 세 가지나 나와요.", ko: "이 ( ) 재킷은 비옷도, 담요도, 작은 텐트도 될 수 있다." },
+  { id: 't:s5', test: true, sent: true, kind: '문장', text: "Her ___ answer used only six words but explained everything clearly.", cue: [], a: 't:succinct', x: ["t:obscure", "t:repetitive", "t:speculative"], why: "only six words, clearly: 짧고 분명해요.", ko: "그녀의 ( ) 대답은 여섯 단어뿐이었지만 모든 것을 분명하게 설명했다." },
+  { id: 't:s6', test: true, sent: true, kind: '문장', text: "The difference between the two paint colors was so ___ that most people thought they were the same.", cue: [], a: 't:subtle', x: ["t:pleasant", "t:accidental", "t:dramatic"], why: "thought they were the same: 차이를 알아채기 어려워요.", ko: "두 페인트 색의 차이가 너무 ( ) 대부분의 사람은 같은 색이라고 생각했다." },
+  { id: 't:s7', test: true, sent: true, kind: '문장', text: "The two teams stopped arguing and became ___, sharing their tools and ideas.", cue: [], a: 't:cooperative', x: ["t:suspicious", "t:silent", "t:competitive"], why: "sharing: 서로 나누며 함께 일해요.", ko: "두 팀은 다툼을 멈추고 ( ) 되어, 도구와 생각을 나누었다." },
+  { id: 't:s8', test: true, sent: true, kind: '문장', text: "After weeks without rain, the farmer's crop was ___, not enough to fill one basket.", cue: [], a: 't:meager', x: ["t:abundant", "t:varied", "t:timely"], why: "not enough: 너무 적어요.", ko: "몇 주 동안 비가 오지 않아 농부의 수확은 ( ), 바구니 하나도 채우지 못했다." },
+  { id: 't:s9', test: true, sent: true, kind: '문장', text: "Having been tricked once before, Leo was ___ of the stranger's offer.", cue: [], a: 't:wary', x: ["t:delighted", "t:indifferent", "t:obedient"], why: "tricked once before: 속은 적이 있어 조심해요.", ko: "전에 한 번 속은 적이 있어서, 리오는 낯선 사람의 제안을 ( )." },
+  { id: 't:s10', test: true, sent: true, kind: '문장', text: "Nina's practice times were ___: every day she finished the race in almost exactly four minutes.", cue: [], a: 't:consistent', x: ["t:incomplete", "t:deceptive", "t:accidental"], why: "every day, almost exactly: 날마다 거의 같아요.", ko: "니나의 연습 기록은 ( ): 날마다 거의 정확히 4분에 경주를 마쳤다." },
+  { id: 't:s11', test: true, sent: true, kind: '문장', text: "No one planned the dance; it was a ___ celebration that began when the music started.", cue: [], a: 't:spontaneous', x: ["t:muted", "t:rehearsed", "t:reluctant"], why: "No one planned: 계획 없이 저절로 시작됐어요.", ko: "아무도 그 춤을 계획하지 않았다. 음악이 시작되자 벌어진 ( ) 축하였다." },
+  { id: 't:s12', test: true, sent: true, kind: '문장', text: "A watchmaker must be ___, because a part that is even slightly too large will not fit.", cue: [], a: 't:precise', x: ["t:flexible", "t:generous", "t:approximate"], why: "even slightly: 조금만 달라도 안 맞아요.", ko: "시계 만드는 사람은 ( ) 한다. 부품이 조금만 커도 맞지 않기 때문이다." },
+  { id: 't:s13', test: true, sent: true, kind: '문장', text: "Although he was proud of winning, Ben stayed ___ and only smiled quietly.", cue: [], a: 't:reserved', x: ["t:confused", "t:boastful", "t:reckless"], why: "Although, only smiled quietly: 기분을 크게 드러내지 않아요.", ko: "벤은 이겨서 자랑스러웠지만, ( ) 모습으로 조용히 웃기만 했다." },
+  { id: 't:s14', test: true, sent: true, kind: '문장', text: "The coach was ___ to new ideas and tried every plan the players suggested.", cue: [], a: 't:receptive', x: ["t:indifferent", "t:unaware", "t:resistant"], why: "tried every plan: 의견을 모두 받아들여요.", ko: "감독은 새로운 생각에 ( )이어서, 선수들이 낸 계획을 모두 해 보았다." },
+  { id: 't:s15', test: true, sent: true, kind: '문장', text: "The story seemed ___ because three people who had never met described the same event.", cue: [], a: 't:credible', x: ["t:ordinary", "t:incomplete", "t:exaggerated"], why: "서로 모르는 세 사람의 말이 같아 믿을 만해요.", ko: "한 번도 만난 적 없는 세 사람이 같은 일을 말했기 때문에 그 이야기는 ( ) 보였다." },
+  { id: 't:s16', test: true, sent: true, kind: '문장', text: "The librarian was ___, checking each shelf in order and writing down every missing book.", cue: [], a: 't:methodical', x: ["t:improvised", "t:hasty", "t:casual"], why: "in order, every: 차례대로 빠짐없이 해요.", ko: "사서는 ( )이어서, 책장을 차례대로 살피고 없어진 책을 모두 적었다." },
+  { id: 't:s17', test: true, sent: true, kind: '문장', text: "When the tent pole broke, ___ Ana used a tree branch to hold up the roof.", cue: [], a: 't:resourceful', x: ["t:stubborn", "t:inexperienced", "t:fortunate"], why: "used a tree branch: 있는 것으로 문제를 풀어요.", ko: "텐트 기둥이 부러지자, ( ) 애나는 나뭇가지로 지붕을 받쳤다." },
+  { id: 't:s18', test: true, sent: true, kind: '문장', text: "The bridge was only ___; workers took it down as soon as the new one opened.", cue: [], a: 't:temporary', x: ["t:permanent", "t:unanimous", "t:ceremonial"], why: "took it down: 잠깐만 쓰고 없앴어요.", ko: "그 다리는 ( ) 것일 뿐이었다. 새 다리가 열리자마자 일꾼들이 철거했다." },
+  { id: 't:s19', test: true, sent: true, kind: '문장', text: "A good referee must be ___ and treat both teams the same way.", cue: [], a: 't:impartial', x: ["t:suspicious", "t:competitive", "t:stubborn"], why: "the same way: 어느 편도 들지 않아요.", ko: "좋은 심판은 ( ) 하고 두 팀을 똑같이 대해야 한다." },
+  { id: 't:s20', test: true, sent: true, kind: '문장', text: "The ___ branch bent almost to the ground but did not break.", cue: [], a: 't:flexible', x: ["t:fragile", "t:antiquated", "t:timely"], why: "bent, did not break: 휘어도 부러지지 않아요.", ko: "그 ( ) 나뭇가지는 땅에 닿을 만큼 휘었지만 부러지지 않았다." },
+  { id: 't:s21', test: true, sent: true, kind: '문장', text: "Please carry the glass vase carefully, because it is very ___.", cue: [], a: 't:fragile', x: ["t:flexible", "t:timely", "t:routine"], why: "glass, carefully: 깨지기 쉬워요.", ko: "그 유리 꽃병은 아주 ( ) 조심해서 옮겨 주세요." },
+  { id: 't:s22', test: true, sent: true, kind: '문장', text: "The poem was so ___ that even the teacher could not explain what it meant.", cue: [], a: 't:obscure', x: ["t:pleasant", "t:timely", "t:ordinary"], why: "could not explain: 뜻이 분명하지 않아요.", ko: "그 시는 너무 ( ) 선생님도 무슨 뜻인지 설명하지 못했다." },
+  { id: 't:s23', test: true, sent: true, kind: '문장', text: "The speaker's ___ talk made the same point over and over again.", cue: [], a: 't:repetitive', x: ["t:succinct", "t:receptive", "t:varied"], why: "over and over again: 같은 말을 되풀이해요.", ko: "그 연설자의 ( ) 이야기는 같은 말을 하고 또 했다." },
+  { id: 't:s24', test: true, sent: true, kind: '문장', text: "Tim did not mean to break the cup; it was ___.", cue: [], a: 't:accidental', x: ["t:rehearsed", "t:precise", "t:methodical"], why: "did not mean to: 일부러 한 일이 아니에요.", ko: "팀은 컵을 깨려고 한 것이 아니었다. 그것은 ( ) 일이었다." },
+  { id: 't:s25', test: true, sent: true, kind: '문장', text: "The guard grew ___ when the visitor tried to hide something behind his back.", cue: [], a: 't:suspicious', x: ["t:delighted", "t:indifferent", "t:generous"], why: "hide something: 숨기는 것이 있어 의심해요.", ko: "방문객이 등 뒤에 무언가를 숨기려 하자 경비원은 ( ) 되었다." },
+  { id: 't:s26', test: true, sent: true, kind: '문장', text: "Food was ___ at the feast, and everyone took some home.", cue: [], a: 't:abundant', x: ["t:meager", "t:incomplete", "t:uncertain"], why: "took some home: 남을 만큼 많았어요.", ko: "잔치에 음식이 ( ), 모두가 조금씩 집에 가져갔다." },
+  { id: 't:s27', test: true, sent: true, kind: '문장', text: "The fire alarm gave a ___ warning, so everyone got out before the fire spread.", cue: [], a: 't:timely', x: ["t:deceptive", "t:muted", "t:fragile"], why: "before the fire spread: 늦지 않게 알려 줬어요.", ko: "화재경보기가 ( ) 경고를 해 주어, 불이 번지기 전에 모두 나왔다." },
+  { id: 't:s28', test: true, sent: true, kind: '문장', text: "The box looked big, but its size was ___: there was only one small ring inside.", cue: [], a: 't:deceptive', x: ["t:precise", "t:credible", "t:consistent"], why: "looked big, but: 겉모습이 실제와 달라요.", ko: "상자는 커 보였지만 그 크기는 ( ) 것이었다. 안에는 작은 반지 하나뿐이었다." },
+  { id: 't:s29', test: true, sent: true, kind: '문장', text: "Their play was ___; the actors had no script and made up every line.", cue: [], a: 't:improvised', x: ["t:rehearsed", "t:routine", "t:antiquated"], why: "no script, made up: 그 자리에서 지어냈어요.", ko: "그들의 연극은 ( )이었다. 배우들은 대본 없이 모든 대사를 지어냈다." },
+  { id: 't:s30', test: true, sent: true, kind: '문장', text: "Buying a car without even looking at it was a ___ decision.", cue: [], a: 't:hasty', x: ["t:methodical", "t:cautious", "t:routine"], why: "without even looking: 너무 급하게 정했어요.", ko: "차를 보지도 않고 산 것은 ( ) 결정이었다." },
+  { id: 't:s31', test: true, sent: true, kind: '문장', text: "He was so ___ that he refused to change his plan even when everyone showed him it was wrong.", cue: [], a: 't:stubborn', x: ["t:receptive", "t:obedient", "t:flexible"], why: "refused to change: 생각을 바꾸지 않아요.", ko: "그는 너무 ( ) 모두가 틀렸다고 보여 줘도 계획을 바꾸지 않았다." },
+  { id: 't:s32', test: true, sent: true, kind: '문장', text: "The fisherman's story was ___: the fish he called \"as big as a boat\" was only as long as his hand.", cue: [], a: 't:exaggerated', x: ["t:credible", "t:precise", "t:consistent"], why: "as big as a boat, only: 실제보다 크게 말했어요.", ko: "어부의 이야기는 ( ) 것이었다. \"배만큼 크다\"던 물고기는 손바닥 길이밖에 안 됐다." },
+  { id: 't:s33', test: true, sent: true, kind: '문장', text: "Mia was completely ___ of the surprise party until she opened the door.", cue: [], a: 't:unaware', x: ["t:resistant", "t:receptive", "t:reserved"], why: "surprise, until: 그때까지 몰랐어요.", ko: "미아는 문을 열 때까지 깜짝 파티를 전혀 ( )." },
+  { id: 't:s34', test: true, sent: true, kind: '문장', text: "On her first day at the bakery, Kate was ___ and did not know how to use the oven.", cue: [], a: 't:inexperienced', x: ["t:methodical", "t:boastful", "t:versatile"], why: "first day, did not know: 아직 해 본 적이 없어요.", ko: "빵집에 나온 첫날, 케이트는 ( ) 오븐 쓰는 법을 몰랐다." },
   // 시험 인쇄물 Q1~20. 인쇄물에는 정답 표시가 없어, Easy English와 뜻을 보고 정답(a)을 정했다.
   { id: 't:q1', test: true, kind: '동의어', cue: ['t:amend'], a: 't:revise', x: ['t:announce', 't:copy', 't:reject'] },
   { id: 't:q2', test: true, kind: '동의어', cue: ['t:ravage'], a: 't:devastate', x: ['t:inspect', 't:organize', 't:protect'] },
@@ -596,4 +737,41 @@ for (const s of SETS) {
   }))];
 }
 // 시험 단어를 외울 때 같은 뜻 짝을 함께 보여 준다.
-for (const p of PROBLEMS.filter(p => p.test)) for (const [x, y] of [[p.cue[0], p.a], [p.a, p.cue[0]]]) WORDS[x].note = `같은 뜻: ${WORDS[y].en} ${WORDS[y].ko}`;
+for (const p of PROBLEMS.filter(p => p.test && !p.sent)) for (const [x, y] of [[p.cue[0], p.a], [p.a, p.cue[0]]]) WORDS[x].note = `같은 뜻: ${WORDS[y].en} ${WORDS[y].ko}`;
+// 비슷한 말과 반대말. 인쇄물에 반대 화살표로 적힌 짝과, 뜻을 보고 고른 짝이다.
+const addNote = (x, label, y) => { const w = WORDS['t:' + x], o = WORDS['t:' + y]; w.note += `${w.note ? '. ' : ''}${label}: ${o.en} ${o.ko}`; };
+for (const [x, y] of [["meager", "scant"], ["precise", "exact"], ["temporary", "provisional"], ["wary", "cautious"], ["costly", "expensive"], ["succinct", "brief"], ["routine", "ordinary"], ["obscure", "cryptic"]]) { addNote(x, '비슷한 말', y); addNote(y, '비슷한 말', x); }
+for (const [x, y] of [["sparse", "crowded"], ["impoverished", "wealthy"], ["temporary", "permanent"], ["abundant", "meager"], ["cooperative", "competitive"], ["receptive", "resistant"], ["precise", "approximate"], ["spontaneous", "rehearsed"], ["reserved", "boastful"], ["expand", "shorten"]]) { addNote(x, '반대말', y); addNote(y, '반대말', x); }
+WORDS['t:ordinary'].note += '. 반대말: extraordinary 비범한';
+
+// 시험지(Verbal Reasoning) 답안지: 문제마다 A~D 순서의 보기, 정답, 이유. 정답은 시험지에 없어 뜻과 문맥으로 정했다.
+// 문장 완성 18~20번은 보기가 사진에 없어 넣지 않았다.
+const SHEET = [
+  ...PROBLEMS.filter(p => p.test && !p.sent).map((p, i) => ({ id: `1-${i + 1}`, n: i + 1, part: 1, opts: [p.a, ...p.x].sort(), a: p.a, cue: p.cue, why: '' })),
+  { id: '2-1', n: 1, part: 2, opts: ["t:unanimous", "t:disputed", "t:temporary", "t:uncertain"], a: 't:unanimous', cue: [], why: "위원이 모두 찬성했으니 만장일치예요." },
+  { id: '2-2', n: 2, part: 2, opts: ["t:premature", "t:ceremonial", "t:impartial", "t:routine"], a: 't:premature', cue: [], why: "투표용지를 다 세기 전이라 너무 일러요." },
+  { id: '2-3', n: 3, part: 2, opts: ["t:flexible", "t:antiquated", "t:convenient", "t:costly"], a: 't:antiquated', cue: [], why: "검색되는 온라인 자료가 생겨 옛 카드 목록은 구식이 됐어요." },
+  { id: '2-4', n: 4, part: 2, opts: ["t:versatile", "t:fragile", "t:decorative", "t:expensive"], a: 't:versatile', cue: [], why: "자르고, 따고, 조이는 여러 일을 하니 다용도예요." },
+  { id: '2-5', n: 5, part: 2, opts: ["t:obscure", "t:succinct", "t:repetitive", "t:speculative"], a: 't:succinct', cue: [], why: "핵심만 두 문단에 담고 군더더기가 없으니 간결해요." },
+  { id: '2-6', n: 6, part: 2, opts: ["t:pleasant", "t:subtle", "t:accidental", "t:dramatic"], a: 't:subtle', cue: [], why: "그 곡을 잘 아는 사람만 알아챘으니 미묘한 변화예요." },
+  { id: '2-7', n: 7, part: 2, opts: ["t:suspicious", "t:silent", "t:competitive", "t:cooperative"], a: 't:cooperative', cue: [], why: "목표가 같아지고 일을 공평하게 나눴으니 협력적이에요." },
+  { id: '2-8', n: 8, part: 2, opts: ["t:abundant", "t:varied", "t:timely", "t:meager"], a: 't:meager', cue: [], why: "겨우 겨울을 날 만큼이니 수확이 빈약해요." },
+  { id: '2-9', n: 9, part: 2, opts: ["t:wary", "t:delighted", "t:indifferent", "t:obedient"], a: 't:wary', cue: [], why: "출처를 모르는 소문이라 증거가 나올 때까지 경계해요." },
+  { id: '2-10', n: 10, part: 2, opts: ["t:incomplete", "t:consistent", "t:deceptive", "t:accidental"], a: 't:consistent', cue: [], why: "세 번 잰 값의 차이가 아주 작으니 일관돼요." },
+  { id: '2-11', n: 11, part: 2, opts: ["t:spontaneous", "t:muted", "t:rehearsed", "t:reluctant"], a: 't:spontaneous', cue: [], why: "알림이나 신호 없이 저절로 나온 환호예요." },
+  { id: '2-12', n: 12, part: 2, opts: ["t:flexible", "t:generous", "t:precise", "t:approximate"], a: 't:precise', cue: [], why: "틈 없이 맞아야 하니 치수가 정밀해야 해요." },
+  { id: '2-13', n: 13, part: 2, opts: ["t:reserved", "t:confused", "t:boastful", "t:reckless"], a: 't:reserved', cue: [], why: "기쁘지만 들뜬 연설 대신 짧게 인사만 했으니 차분해요." },
+  { id: '2-14', n: 14, part: 2, opts: ["t:indifferent", "t:receptive", "t:unaware", "t:resistant"], a: 't:receptive', cue: [], why: "의견을 듣고 여러 문단을 고쳤으니 수용적이에요." },
+  { id: '2-15', n: 15, part: 2, opts: ["t:ordinary", "t:incomplete", "t:exaggerated", "t:credible"], a: 't:credible', cue: [], why: "날짜가 있는 사진과 영수증이 있어 믿을 만해요." },
+  { id: '2-16', n: 16, part: 2, opts: ["t:methodical", "t:improvised", "t:hasty", "t:casual"], a: 't:methodical', cue: [], why: "병마다 차례로 이름표를 붙이니 체계적이에요." },
+  { id: '2-17', n: 17, part: 2, opts: ["t:stubborn", "t:resourceful", "t:inexperienced", "t:fortunate"], a: 't:resourceful', cue: [], why: "철사와 나무 조각으로 도구를 만들었으니 수완이 있어요." },
+];
+
+// 인터뷰 연습: 수업 계획에 있는 주제 다섯 개. 질문 문장은 주제에 맞춰 새로 지었다.
+const TALKS = [
+  { id: 'i1', name: '자기소개', q: 'Please tell me about yourself.', ko: '자기소개를 해 주세요.' },
+  { id: 'i2', name: '좋아하는 과목과 이유', q: 'What is your favorite subject, and why?', ko: '가장 좋아하는 과목은 무엇이고, 왜 좋아하나요?' },
+  { id: 'i3', name: '취미', q: 'What do you like to do in your free time?', ko: '시간이 날 때 무엇을 하기 좋아하나요?' },
+  { id: 'i4', name: '학교에 오고 싶은 이유', q: 'Why do you want to come to our school?', ko: '왜 우리 학교에 오고 싶나요?' },
+  { id: 'i5', name: '어려운 점과 노력하는 점', q: 'What is difficult for you, and how are you working on it?', ko: '어려운 점은 무엇이고, 어떻게 노력하고 있나요?' },
+];
