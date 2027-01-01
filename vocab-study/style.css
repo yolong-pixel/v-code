@@ -82,3 +82,4 @@ button:disabled{opacity:.45;cursor:default}
 .talk .t{flex:1}.talk textarea,.hid{display:block;width:100%;margin:12px 0;padding:12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;font-size:17px;line-height:1.55;resize:vertical}.hid{min-height:120px}
 .talk .speed button,.band:not(.blue) .speed button{background:var(--tint)}.band:not(.blue) .speed [aria-pressed=true]{background:var(--mark)}
 .nb{white-space:nowrap}
+.words .now{background:var(--tint);box-shadow:inset 4px 0 var(--link)}

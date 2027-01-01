@@ -28,6 +28,8 @@ if (!store.both) { store.both = true; store.auto = true; }
 if (!store.first) { store.first = true; if (store.subj === 'math') store.set = 'p1'; }
 // 새 숙제나 시험이 나온 날, 이미 쓰던 기기에서도 처음 한 번은 그 화면으로 연다.
 if (store.hw !== '1/3') { store.hw = '1/3'; store.subj = 'test'; store.set = 'c1'; }
+// 모든 듣기에 자동 넘김이 들어간 판: 꺼 둔 기기에서도 한 번만 다시 켠다.
+if (!store.flow) { store.flow = true; store.auto = true; }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} };
 const rec = id => store.w[id] || { s: 0, x: false };   // s: 연속 정답 수, x: 틀린 채로 남아 있음
 const done = id => rec(id).s >= 2;
@@ -70,7 +72,7 @@ function playOne(lang, key, my) {
   const speed = lang !== 'ko' ? rate() : Math.max(rate(), .85);
   return new Promise(res => {
     const url = clipUrl(lang, key);
-    const t = setTimeout(res, 30000), end = () => { clearTimeout(t); res(); };
+    const t = setTimeout(res, lang === 'st' ? 30000 : 15000), end = () => { clearTimeout(t); res(); };
     pending = end;
     if (url) {
       player.onended = player.onerror = end;
@@ -100,6 +102,16 @@ async function say(list) {
 const enOf = id => { const w = WORDS[id]; return [...(id.startsWith('-') ? [] : [id]), ...w.ex].map(k => ['en', WORDS[k].en]); };
 const sayWord = (id, both) => say([...enOf(id), ...(both ? [['ko', WORDS[id].ko]] : [])]);
 
+// 듣는 동안 화면이 꺼지면 자동 넘김도 멈추므로, 되는 기기에서는 화면을 켜 둔다.
+let lock = null, asking = false;
+const awake = async on => {
+  try {
+    if (!on) { lock?.release(); lock = null; return; }
+    if (asking || lock && !lock.released || !navigator.wakeLock) return;
+    asking = true; lock = await navigator.wakeLock.request('screen');
+  } catch {} finally { if (on) asking = false; }
+};
+
 /* ---------- 화면 상태 (모두 JSON으로 저장 가능) ---------- */
 let S = { view: 'home' };
 let timer = 0;
@@ -107,6 +119,14 @@ const go = next => { clearTimeout(timer); stop(); S = next; if (S.view === 'lear
 const keep = () => { store.resume = S; save(); };
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
+// 묶음을 다 들었을 때: true 처음부터 반복, 'next' 다음 묶음, false 멈춤
+const ENDS = [[true, '처음부터 반복'], ['next', '다음 묶음으로'], [false, '멈추기']];
+const endName = () => ENDS.find(e => e[0] === store.loop)[1];
+const endBtn = () => `<button data-do="loop">다 들으면: ${endName()}</button>`;
+const nextSet = () => {
+  const of = WORDS[setIds(store.set)[0]].subj, list = SETS.filter(s => WORDS[s.ids[0]].subj === of).map(s => s.id);
+  return list[(list.indexOf(store.set) + 1) % list.length];
+};
 const learn = (ids, mode) => go({ view: 'learn', ids, i: 0, mode: mode || null, shown: !store.hide });
 function test(mode, ids, round = 1) {
   if (mode === 'spell') ids = ids.filter(typed);
@@ -182,7 +202,7 @@ const V = {
     return `<header class="band blue"><div class="in"><h1>ISEE 단어 암기장</h1>
 <p>${exam ? '1월 3일까지 숙제, 시험 문제와 단어' : hw ? '12월 23일 중점 숙제, 인쇄물 3장' : math ? '먼저 외울 것, 수학 용어장 1~4쪽' : '12월 22일 표시까지, 영어 단어장 1~5쪽'}</p>
 <div class="dday">${dday()}</div><div class="subj">${[['test', '1/3 숙제'], ['hw', '12/23 숙제'], ['en', '영어'], ['math', '수학 용어']].map(([k, n]) => `<button data-do="subj" data-id="${k}" aria-pressed="${k === subj}">${n}</button>`).join('')}</div>
-<div class="next"><span class="en">${en(nx)}</span><button class="yel" data-do="say" data-id="${nx}">발음과 뜻 듣기</button></div>${speed()}
+<div class="next"><span class="en">${en(nx)}</span><button class="yel" data-do="say" data-id="${nx}">${store.auto ? '차례대로 듣기' : '발음과 뜻 듣기'}</button></div>${speed()}${store.auto ? `<div class="speed">${endBtn()}</div>` : ''}
 <p>외운 ${exam ? '숙제 단어' : hw ? '숙제 단어' : math ? '1~4쪽 용어' : '영어 단어'} ${count(all)} / ${all.length}. 테스트에서 두 번 연속 맞히면 외운 단어가 돼요.</p>${bar(count(all), all.length)}</div></header>
 <section class="band"><div class="in">
 ${r ? `<p style="margin-bottom:22px"><button class="yel" data-do="resume">하던 것 이어서 하기 (${r.view === 'learn' ? '외우기' : title(r.mode)} ${r.i + 1}/${r.ids.length})</button></p>` : ''}
@@ -194,7 +214,7 @@ ${math ? `<h2>먼저 외울 것 (1~4쪽)</h2>${sets([...SETS.filter(s => s.first
 <div class="sec"><h2>1. 듣고 외우기</h2><div class="acts"><button class="go" data-do="learn">${name} ${ids.length}개 듣고 외우기<small>영어 두 번, 뜻 한 번. 속도 ${SPEEDS[store.speed]?.[0] || '천천히'}, ${store.auto ? '자동으로 넘어가요' : '직접 넘겨요'}</small></button></div></div>
 <div class="sec"><h2>2. 테스트하기</h2><div class="acts">${['ear', 'spell', 'read', 'rev', ...(exam ? ['easy'] : [])].map(m => `<button data-do="test" data-id="${m}" ${m === 'spell' && nospell ? 'disabled' : ''}>${MODES[m][0]}<small>${m === 'spell' && nospell ? '이 묶음은 쓰기에서 빠져요' : MODES[m][1]}</small></button>`).join('')}${exam ? '<button class="yel" data-do="paper">실전 동의어 20문제<small>시험처럼 네 단어 중에서 같은 뜻을 골라요</small></button><button class="yel" data-do="sent">새 문장 완성 34문제<small>숙제 단어로 새로 만든 문장이에요</small></button>' : subj !== 'en' ? '' : `<button data-do="paper">${MODES.paper[0]} 9개<small>${MODES.paper[1]}</small></button>`}</div></div>
 <div class="sec"><h2>3. 틀린 것 다시 하기</h2>${w.length || wp.length || ws.length ? `<div class="acts">${w.length ? `<button class="yel" data-do="wlearn">틀린 단어 ${w.length}개 듣고 외우기<small>외운 뒤 바로 다시 테스트해요</small></button><button data-do="wtest">틀린 단어 ${w.length}개만 테스트<small>맞히면 이 목록에서 빠져요</small></button>` : ''}${wp.length ? `<button data-do="wpaper">틀린 ${exam ? '동의어' : '인쇄물'} 문제 ${wp.length}개<small>맞히면 이 목록에서 빠져요</small></button>` : ''}${ws.length ? `<button data-do="wsent">틀린 문장 문제 ${ws.length}개<small>맞히면 이 목록에서 빠져요</small></button>` : ''}</div>` : '<p class="soft">아직 틀린 것이 없어요. 테스트에서 틀리면 여기에 모여요.</p>'}</div>
-<div class="sec"><h2>${name} 단어 ${ids.length}개</h2><p class="soft" style="margin-bottom:8px">노란 줄은 외운 단어, 빨간 글자는 틀린 단어예요.</p><ul class="words">${ids.map(row).join('')}</ul></div>
+<div class="sec"><h2>${name} 단어 ${ids.length}개</h2><p class="soft" style="margin-bottom:8px">노란 줄은 외운 단어, 빨간 글자는 틀린 단어예요.${store.auto ? ' 스피커를 누르면 그 단어부터 차례대로 들려줘요.' : ''}</p><ul class="words">${ids.map(row).join('')}</ul></div>
 <div class="sec row"><button data-do="reset">${S.sure ? '정말 지울까요? 한 번 더 누르기' : '기록 모두 지우기'}</button><span class="soft">기록은 이 기기에만 저장돼요. 음성은 컴퓨터가 만든 소리예요.</span></div></div></section>`;
   },
   learn() {
@@ -203,7 +223,7 @@ ${math ? `<h2>먼저 외울 것 (1~4쪽)</h2>${sets([...SETS.filter(s => s.first
 <p class="big en${w.phrase ? ' long' : ''}">${en(id)}</p><p class="mean">${S.shown ? w.ko : '<button data-do="show">뜻 보기</button>'}</p>${S.shown && w.easy ? `<p class="easy"><button data-do="easy"><span class="en">${esc(w.easy)}</span> 듣기</button></p>` : ''}${S.shown && w.note ? `<p class="soft">${esc(w.note)}</p>` : ''}
 ${w.ex.length ? `<div class="row ctr">${w.ex.map(e => `<button data-do="say" data-id="${e}"><span class="en">${e}</span>${S.shown ? ' ' + WORDS[e].ko : ''}</button>`).join('')}</div>` : ''}
 <div class="row ctr"><button data-do="prev" ${S.i ? '' : 'disabled'}>이전</button><button class="yel" data-do="replay">다시 듣기</button><button class="go" data-do="next">${last ? '다 외웠어요, 테스트' : '다음'}</button></div>
-<div class="row ctr">${last ? '<button data-do="restart">처음부터 다시</button>' : '<button data-do="totest">테스트로 가기</button>'}<button data-do="loop" aria-pressed="${store.loop}">반복 듣기 ${store.loop ? '켜짐' : '꺼짐'}</button><button data-do="hide" aria-pressed="${store.hide}">뜻 가리기 ${store.hide ? '켜짐' : '꺼짐'}</button></div>${speed()}</div></section>`;
+<div class="row ctr">${last ? '<button data-do="restart">처음부터 다시</button>' : '<button data-do="totest">테스트로 가기</button>'}${endBtn()}<button data-do="hide" aria-pressed="${store.hide}">뜻 가리기 ${store.hide ? '켜짐' : '꺼짐'}</button></div>${speed()}</div></section>`;
   },
   quiz() {
     const q = S.q, a = answer(), over = q.ok !== null, w = WORDS[a];
@@ -265,15 +285,17 @@ const speed = () => `<div class="row speed" role="group" aria-label="말하기 �
 const head = t => `<header class="band blue" style="padding-block:14px"><div class="in"><div class="top"><b>${t}</b><button data-do="home">${S.view === 'sheet' || S.view === 'talk' ? '처음으로' : '그만하기'}</button></div>${S.ids ? bar(S.i + (S.q && S.q.ok !== null || S.view === 'learn' ? 1 : 0), S.ids.length) : ''}</div></header>`;
 function render() {
   $('#app').innerHTML = V[S.view]();
+  if (S.view === 'home' && S.play) paint();
   if (S.view === 'quiz') { if (S.q.ok !== null) $('#nextq').focus({ preventScroll: true }); else $('#typed')?.focus({ preventScroll: true }); }
 }
 // 화면이 열릴 때 나는 소리
 function sound() {
   if (S.view === 'learn') {
+    awake(true);
     const me = S, i = S.i, id = S.ids[i], w = WORDS[id];
     // 마지막 단어까지 들었으면 반복이 켜져 있을 때 조금 더 쉬고 처음으로 돌아간다.
     const last = i + 1 === S.ids.length;
-    const fin = f => { if (f && store.auto && S === me && S.i === i && (!last || store.loop)) timer = setTimeout(() => last ? restart() : step(1), (last ? 1800 : 900) / rate()); };
+    const fin = f => { if (f && store.auto && S === me && S.i === i && (!last || store.loop)) timer = setTimeout(() => !last ? step(1) : store.loop === 'next' && S.set ? nextLearn() : restart(), (last ? 1800 : 900) / rate()); };
     say(w.affix ? enOf(id) : [['en', w.en], ['en', w.en]]).then(async f => {
       if (!f || S !== me || S.i !== i) return;
       if (!S.shown) { const my = turn; await wait(1500); if (my !== turn) return; S.shown = true; render(); }
@@ -293,19 +315,51 @@ function restart() {
   S.i = 0; S.lap = (S.lap || 1) + 1; S.shown = !store.hide;
   go(S); sound();
 }
+// 다음 묶음을 이어서 듣는다. 틀린 단어처럼 묶음이 아닌 목록은 처음부터 반복한다.
+function nextLearn() {
+  store.set = nextSet(); learn([...setIds(store.set)]); S.set = store.set; keep(); sound();
+}
+// 첫 화면에서 듣기: 누른 단어부터 아래로 차례대로 읽는다.
+async function listen(id, follow) {
+  const me = S; let ids = setIds(store.set), i = Math.max(0, ids.indexOf(id));
+  clearTimeout(timer); me.follow = follow;
+  for (;;) {
+    me.play = ids[i]; paint(); awake(true);
+    if (!await sayWord(ids[i], true)) return;
+    const my = turn;
+    await wait(900 / rate());
+    if (my !== turn || S !== me) return;
+    if (++i < ids.length) continue;
+    if (store.loop === false) return hush();
+    if (store.loop === 'next') { store.set = nextSet(); ids = setIds(store.set); save(); render(); }
+    i = 0;
+  }
+}
+const hush = () => { stop(); S.play = null; awake(false); render(); };
+// 지금 읽는 단어를 위쪽 카드와 목록에 표시한다.
+function paint() {
+  const b = $('.next button'); $('.next .en').textContent = WORDS[S.play].en;
+  b.dataset.do = 'hush'; b.dataset.id = S.play; b.textContent = '듣기 멈추기';
+  for (const k of document.querySelectorAll('.words li')) {
+    const on = k.querySelector('.spk').dataset.id === S.play; k.classList.toggle('now', on);
+    if (on && S.follow) k.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+}
 const DO = {
-  home: () => { const r = S.view === 'learn' || S.view === 'quiz' ? S : S.view === 'sheet' || S.view === 'talk' ? store.resume : null; clearTimeout(timer); go({ view: 'home' }); store.resume = r; save(); render(); },
+  hush: () => hush(),
+  home: () => { awake(false); const r = S.view === 'learn' || S.view === 'quiz' ? S : S.view === 'sheet' || S.view === 'talk' ? store.resume : null; clearTimeout(timer); go({ view: 'home' }); store.resume = r; save(); render(); },
   resume: () => { const r = store.resume; if (r.view === 'quiz' && r.q.ok !== null) { S = r; nextQ(); } else { go(r); sound(); } },
-  subj: id => { store.subj = id; store.set = ({ test: 'c1', hw: 'h1', en: 's1', math: 'p1' })[id]; stop(); save(); render(); },
-  set: id => { store.set = id; save(); render(); },
-  say: id => {
+  subj: id => { store.subj = id; store.set = ({ test: 'c1', hw: 'h1', en: 's1', math: 'p1' })[id]; S.play = null; stop(); save(); render(); },
+  set: id => { store.set = id; S.play = null; stop(); save(); render(); },
+  say: (id, e) => {
     const me = S, i = S.i;
     clearTimeout(timer);
+    if (S.view === 'home' && store.auto) return void listen(id, !e?.closest('.next'));
     // 외우는 중에 예시 단어나 쉬운 영어를 들었으면, 보던 단어로 돌아와 자동 넘김을 이어 간다.
     (id ? sayWord(id, S.view !== 'learn') : say([['en', WORDS[S.ids[i]].easy]])).then(f => { if (f && store.auto && S === me && S.view === 'learn' && S.i === i) sound(); });
   },
   easy: () => DO.say(),
-  learn: () => { learn([...setIds(store.set)]); sound(); },
+  learn: () => { learn([...setIds(store.set)]); S.set = store.set; keep(); sound(); },
   test: m => { test(m, setIds(store.set)); sound(); },
   paper: () => { test('paper', probs('paper')); },
   sent: () => { test('sent', probs('sent')); },
@@ -348,26 +402,26 @@ const DO = {
   restart: () => restart(),
   totest: () => { S.i = S.ids.length - 1; step(1); },
   loop: () => {
-    store.loop = !store.loop; save(); render();
-    // 마지막 단어에서 켜면 바로 이어지도록 그 단어를 다시 들려주고, 끄면 처음으로 가려던 것을 멈춘다.
-    if (S.i + 1 === S.ids.length) { clearTimeout(timer); if (store.loop && store.auto) sound(); }
+    store.loop = ENDS[(ENDS.findIndex(e => e[0] === store.loop) + 1) % ENDS.length][0]; save(); render();
+    // 마지막 단어에서 바꾸면 그 단어를 다시 들려준 뒤 고른 대로 이어 가고, 멈추기를 고르면 넘어가려던 것을 취소한다.
+    if (S.view === 'learn' && S.i + 1 === S.ids.length) { clearTimeout(timer); if (store.loop && store.auto) sound(); }
   },
   replay: () => { clearTimeout(timer); sound(); },
   speed: k => {
     store.speed = k; clearTimeout(timer); save(); render();
-    if (S.view === 'learn') sound(); else if (S.view === 'home') sayWord($('.next [data-id]').dataset.id, false);
+    if (S.view === 'learn') sound(); else if (S.view === 'home') S.play ? listen(S.play, S.follow) : sayWord($('.next [data-id]').dataset.id, false);
     else if (S.q) S.q.ok !== null ? tell() : sound();
   },
   show: () => { S.shown = true; render(); },
-  auto: () => { store.auto = !store.auto; clearTimeout(timer); save(); render(); if (store.auto) { if (S.view === 'learn') sound(); else if (S.view === 'quiz' && S.q.ok) tell(); } },
+  auto: () => { store.auto = !store.auto; clearTimeout(timer); if (S.view === 'home' && S.play) hush(); save(); render(); if (store.auto) { if (S.view === 'learn') sound(); else if (S.view === 'quiz' && S.q.ok) tell(); } },
   hide: () => { store.hide = !store.hide; S.shown = !store.hide; clearTimeout(timer); save(); render(); sound(); },
   hear: () => S.q.ok !== null ? tell() : sound(), hearboth: () => tell(),
   pick: id => { S.q.pick = id; grade(id === answer()); },
   giveup: () => grade(false),
   nextq: () => nextQ(),
-  reset: () => { if (S.sure) { store.w = {}; store.resume = store.sheet = null; save(); S = { view: 'home' }; } else S = { view: 'home', sure: true }; render(); },
+  reset: () => { stop(); if (S.sure) { store.w = {}; store.resume = store.sheet = null; save(); S = { view: 'home' }; } else S = { view: 'home', sure: true }; render(); },
 };
-addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) DO[b.dataset.do](b.dataset.id); });
+addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) DO[b.dataset.do](b.dataset.id, b); });
 addEventListener('submit', e => { e.preventDefault(); const v = $('#typed').value; if (!norm(v)) return; S.q.typed = v; grade(norm(v) === norm(WORDS[answer()].en)); });
 addEventListener('input', e => { if (e.target.id === 'typed') S.q.typed = e.target.value;
   const k = e.target.dataset.talk;
@@ -376,6 +430,6 @@ addEventListener('input', e => { if (e.target.id === 'typed') S.q.typed = e.targ
 addEventListener('keydown', e => { if (S.view === 'quiz' && S.q.ok === null && S.q.opts.length && /^[1-4]$/.test(e.key)) { const o = S.q.opts[e.key - 1]; if (o) DO.pick(o); } });
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ S }));
-const start = d => { if (d?.S && V[d.S.view]) S = d.S; render(); };
+const start = d => { if (d?.S && V[d.S.view]) S = { ...d.S, play: null }; render(); };
 hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
 }
