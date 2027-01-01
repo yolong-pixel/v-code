@@ -37,6 +37,8 @@ const isProb = m => m === 'paper' || m === 'sent';
 const title = m => m === 'paper' && store.subj === 'test' ? '실전 동의어' : MODES[m][0];
 const probs = m => PROBLEMS.filter(p => !!p.test === (store.subj === 'test') && !!p.sent === (m === 'sent')).map(p => p.id);
 const wrongProbs = m => probs(m).filter(id => rec(id).x);
+// 문장의 빈칸. word가 있으면 그 단어로 채워 보여 준다.
+const blank = (text, word) => { const [, l, dot, t] = text.match(/^(.*)___([,.;:]?)(.*)$/).map(esc); return `${l}<span class="nb">${word ? `<mark>${word}</mark>` : '<span class="gap" role="img" aria-label="빈칸"></span>'}${dot}</span>${t}`; };
 const fill = (p, w) => p.text.replace('___', w);
 const FIRST = [...new Set(SETS.filter(s => s.first).flatMap(s => s.ids))];   // 수학에서 먼저 외울 1~4쪽
 const setIds = id => id === 'all' ? ALL.filter(mine) : id === 'first' ? FIRST : SETS.find(s => s.id === id).ids;
@@ -154,7 +156,7 @@ function nextQ() {
 // 문제를 틀렸으면 그 문제에 나온 단어를 공부한다.
 const studyIds = (mode, wrong) => isProb(mode) ? [...new Set(wrong.flatMap(id => [...PROB[id].cue, PROB[id].a, ...PROB[id].x]))] : wrong;
 
-/* ---------- 시험지 답안지: 종이에 푼 답을 넣고 채점한다 ---------- */
+/* ---------- 시험 문제 37개: 답을 모두 고른 뒤 한꺼번에 채점한다 ---------- */
 const MINUTES = SHEET.length * 30 / 60;   // 실제 시험이 40문제 20분이므로 한 문제에 30초
 const sheet = () => store.sheet ||= { a: {}, ok: {}, end: 0, first: null, show: false };
 const clock = () => { const s = Math.round((sheet().end - Date.now()) / 1000); return s <= 0 ? '시간이 끝났어요' : `남은 시간 ${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; };
@@ -178,16 +180,15 @@ const V = {
     const ids = setIds(store.set), nospell = !ids.some(typed), name = store.set === 'all' ? (hw ? '숙제 전체' : exam ? '숙제 단어 전체' : '전체 범위') : store.set === 'first' ? '1~4쪽 전체' : SETS.find(s => s.id === store.set).name;
     const w = wrongWords(), wp = subj === 'en' || exam ? wrongProbs('paper') : [], ws = exam ? wrongProbs('sent') : [], nx = ids.find(id => !done(id)) || ids[0], r = store.resume;
     return `<header class="band blue"><div class="in"><h1>ISEE 단어 암기장</h1>
-<p>${exam ? '1월 3일까지 숙제, 시험지와 단어장' : hw ? '12월 23일 중점 숙제, 인쇄물 3장' : math ? '먼저 외울 것, 수학 용어장 1~4쪽' : '12월 22일 표시까지, 영어 단어장 1~5쪽'}</p>
+<p>${exam ? '1월 3일까지 숙제, 시험 문제와 단어' : hw ? '12월 23일 중점 숙제, 인쇄물 3장' : math ? '먼저 외울 것, 수학 용어장 1~4쪽' : '12월 22일 표시까지, 영어 단어장 1~5쪽'}</p>
 <div class="dday">${dday()}</div><div class="subj">${[['test', '1/3 숙제'], ['hw', '12/23 숙제'], ['en', '영어'], ['math', '수학 용어']].map(([k, n]) => `<button data-do="subj" data-id="${k}" aria-pressed="${k === subj}">${n}</button>`).join('')}</div>
 <div class="next"><span class="en">${en(nx)}</span><button class="yel" data-do="say" data-id="${nx}">발음과 뜻 듣기</button></div>${speed()}
 <p>외운 ${exam ? '숙제 단어' : hw ? '숙제 단어' : math ? '1~4쪽 용어' : '영어 단어'} ${count(all)} / ${all.length}. 테스트에서 두 번 연속 맞히면 외운 단어가 돼요.</p>${bar(count(all), all.length)}</div></header>
 <section class="band"><div class="in">
 ${r ? `<p style="margin-bottom:22px"><button class="yel" data-do="resume">하던 것 이어서 하기 (${r.view === 'learn' ? '외우기' : title(r.mode)} ${r.i + 1}/${r.ids.length})</button></p>` : ''}
 ${math ? `<h2>먼저 외울 것 (1~4쪽)</h2>${sets([...SETS.filter(s => s.first), { id: 'first', name: '1~4쪽 전체', from: '단어장 1~4쪽', ids: FIRST }])}<h2 class="later">그다음 (5~9쪽)</h2>${sets([...SETS.filter(s => s.math && !s.first), { id: 'all', name: '전체 범위', from: '단어장 1~9쪽', ids: setIds('all') }])}`
-  : exam ? `<h2>1월 3일까지 이렇게 해요</h2><ol class="plan"><li>문장 완성 단어를 한 묶음씩 듣고 외운 뒤 "영어 보고 뜻 고르기"를 해요.</li><li>동의어 단어를 다시 듣고 "실전 동의어 20문제"로 확인해요.</li><li>시험지는 종이에 혼자 먼저 풀고, 아래 답안지로 채점해요.</li><li>틀린 단어를 외우고 "새 문장 완성"으로 한 번 더 연습해요.</li></ol>
+  : exam ? `<h2>시험 문제 풀기</h2><div class="acts" style="margin-bottom:34px"><button class="yel" data-do="sheet">시험 문제 ${SHEET.length}개 풀기<small>${sheet().first !== null ? `첫 점수 ${sheet().first} / ${SHEET.length}, 결과 보기` : Object.keys(sheet().a).length ? `${Object.keys(sheet().a).length}개 풀었어요. 이어서 풀기` : '종이 시험지 없이 여기서 보고 바로 풀어요'}</small></button></div><h2>1월 3일까지 이렇게 해요</h2><ol class="plan"><li>문장 완성 단어를 한 묶음씩 듣고 외운 뒤 "영어 보고 뜻 고르기"를 해요.</li><li>동의어 단어를 다시 듣고 "실전 동의어 20문제"로 확인해요.</li><li>맨 위의 "시험 문제 풀기"를 혼자 끝까지 풀고 채점해요.</li><li>틀린 단어를 외우고 "새 문장 완성"으로 한 번 더 연습해요.</li></ol>
 <h2>새 단어: 문장 완성</h2>${sets(SETS.filter(s => s.part2))}<h2 class="later">달달달 외우기: 동의어</h2>${sets([...SETS.filter(s => s.test && !s.part2), { id: 'all', name: '숙제 단어 전체', from: '동의어와 문장 완성', ids: all }])}
-<h2 class="later">시험지 풀고 채점하기</h2><div class="acts"><button class="yel" data-do="sheet">시험지 답안지 열기<small>${sheet().first === null ? `시간 재고 풀기, 답 ${SHEET.length}개 채점` : `첫 점수 ${sheet().first} / ${SHEET.length}, 이어서 보기`}</small></button></div>
 <h2 class="later">인터뷰 준비</h2><div class="acts"><button data-do="talk">인터뷰 답변 5개 외우기<small>질문 듣고, 내 답을 적고, 가리고 말하기</small></button></div>`
   : `<h2>${hw ? '12월 23일 숙제' : '어디를 공부할까요?'}</h2>${sets([...SETS.filter(s => WORDS[s.ids[0]].subj === subj), { id: 'all', name: hw ? '숙제 전체' : '전체 범위', from: hw ? '단어 34개, 비교 10개' : '교재 p.12~14', ids: all }])}`}
 <div class="sec"><h2>1. 듣고 외우기</h2><div class="acts"><button class="go" data-do="learn">${name} ${ids.length}개 듣고 외우기<small>영어 두 번, 뜻 한 번. 속도 ${SPEEDS[store.speed]?.[0] || '천천히'}, ${store.auto ? '자동으로 넘어가요' : '직접 넘겨요'}</small></button></div></div>
@@ -215,7 +216,7 @@ ${w.ex.length ? `<div class="row ctr">${w.ex.map(e => `<button data-do="say" dat
     else if (S.mode === 'read') ask = `<p class="big en${w.phrase ? ' long' : ''}">${en(a)}</p>`;
     else if (S.mode === 'rev') ask = `<p class="big" style="font-weight:800">${w.ko}</p>${hint}`;
     else if (S.mode === 'easy') ask = `<p class="soft">이 설명에 맞는 단어는?</p><p class="big en long">${esc(w.easy)}</p>${over ? `<p>${w.ko}</p>` : ''}`;
-    else if (S.mode === 'sent') { const [, l, dot, t] = PROB[q.id].text.match(/^(.*)___([,.;:]?)(.*)$/).map(esc); ask = `<p class="soft">빈칸에 들어갈 단어는?</p><p class="sent en">${l}<span class="nb">${over ? `<mark>${en(a)}</mark>` : '<span class="gap" role="img" aria-label="빈칸"></span>'}${dot}</span>${t}</p>${over || q.ko ? `<p class="soft ko">${esc(PROB[q.id].ko)}</p>` : '<p class="ko"><button data-do="ko">해석 보기</button></p>'}`; }
+    else if (S.mode === 'sent') ask = `<p class="soft">빈칸에 들어갈 단어는?</p><p class="sent en">${blank(PROB[q.id].text, over && en(a))}</p>${over || q.ko ? `<p class="soft ko">${esc(PROB[q.id].ko)}</p>` : '<p class="ko"><button data-do="ko">해석 보기</button></p>'}`;
     else ask = `<p class="soft">${PROB[q.id].kind === '동의어' ? '뜻이 가장 비슷한 단어는?' : '이 핵심어가 나온 문장의 빈칸에 들어갈 단어는?'}</p><p class="big en">${PROB[q.id].cue.map(en).join(', ')}</p>${over ? `<p>${PROB[q.id].cue.map(c => WORDS[c].ko).join(', ')}</p>` : ''}`;
     const body = S.mode === 'spell'
       ? `<form class="spell" id="spell"><input id="typed" class="en" aria-label="영어로 쓰기" placeholder="영어로 쓰기" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(q.typed)}" ${over ? 'disabled' : ''}><button class="go" ${over ? 'disabled' : ''}>확인</button></form>${over ? '' : '<p style="margin-top:12px"><button data-do="giveup">모르겠어요</button></p>'}`
@@ -238,17 +239,26 @@ ${hid ? '<p class="hid">답을 가렸어요. 질문을 듣고 소리 내어 말�
 <div style="margin-top:26px">${speed()}</div></div></section>`;
   },
   sheet() {
-    const t = sheet(), left = SHEET.filter(q => !t.a[q.id]).length, bad = sheetWrong(), graded = t.first !== null;
-    const line = q => {
-      const ok = t.ok[q.id], lock = ok || t.show, L = 'ABCD';
-      return `<li><div class="q"><b>Q${q.n}</b><div class="abcd" role="group" aria-label="${q.part === 1 ? '동의어' : '문장 완성'} ${q.n}번">${q.opts.map((o, i) => `<button data-do="sans" data-id="${q.id}|${o}" aria-pressed="${t.a[q.id] === o}" ${lock ? 'disabled' : ''} class="${t.show && o === q.a ? 'yes' : ok === false && t.a[q.id] === o ? 'wrong' : ok && t.a[q.id] === o ? 'yes' : ''}">${L[i]}</button>`).join('')}</div><span class="${ok ? 'r' : 'w'}">${ok ? '맞음' : ok === false ? '틀림' : ''}</span></div>${t.show ? `<p class="soft"><span class="en">${q.part === 1 ? `${en(q.cue[0])} = ` : ''}${en(q.a)}</span> ${WORDS[q.a].ko}${q.why ? `. ${esc(q.why)}` : ''}</p>` : ''}</li>`;
+    const t = sheet(), L = 'ABCD', graded = t.first !== null, bad = sheetWrong(), good = SHEET.filter(q => t.ok[q.id]).length, left = SHEET.filter(q => !t.a[q.id]).length;
+    const item = q => {
+      const ok = t.ok[q.id], lock = ok || t.show, mine = o => t.a[q.id] === o;
+      return `<p class="soft"><b>${q.part === 1 ? '동의어' : '문장 완성'} Q${q.n}</b>${ok ? ' <b class="r">맞았어요</b>' : ok === false ? ' <b class="w">틀렸어요</b>' : ''}</p>
+<p class="ask en">${q.part === 1 ? `Which word is closest in meaning to <b>${en(q.cue[0]).toUpperCase()}</b>?` : blank(q.text, t.show && en(q.a))}</p>${graded ? '' : `<p class="soft">${q.part === 1 ? '뜻이 가장 비슷한 단어를 골라요.' : '빈칸에 들어갈 단어를 골라요.'}</p>`}
+<div class="pick4" role="group" aria-label="보기">${q.opts.map((o, i) => `<button data-do="sans" data-id="${q.id}|${o}" aria-pressed="${mine(o)}" ${lock ? 'disabled' : ''} class="${t.show && o === q.a || ok && mine(o) ? 'yes' : ok === false && mine(o) ? 'wrong' : ''}"><b>${L[i]}</b><span class="en">${en(o)}</span>${t.show ? `<small>${WORDS[o].ko}</small>` : ''}</button>`).join('')}</div>${t.show ? `<p class="soft">${q.part === 1 ? `<span class="en">${en(q.cue[0])}</span> ${WORDS[q.cue[0]].ko} = <span class="en">${en(q.a)}</span> ${WORDS[q.a].ko}` : `${esc(q.ko)}<br>${esc(q.why)}`}</p>` : ''}`;
     };
-    return `${head('시험지 답안지')}<section class="band"><div class="in"><p>시험지를 보고 종이에 먼저 다 푼 다음, 고른 답을 여기에 눌러요. 실제 시험은 40문제에 20분이라 ${SHEET.length}문제는 ${MINUTES | 0}분 30초예요. 문장 완성 18~20번은 들어 있지 않아요.</p>
-<div class="row" style="margin:18px 0"><button class="go" data-do="sstart">${t.end ? '시간 다시 재기' : '시간 재기 시작'}</button><b id="clock" role="timer">${t.end ? clock() : ''}</b></div>
-${graded ? `<p class="score">${SHEET.length - bad.length - SHEET.filter(q => t.ok[q.id] === undefined).length}<span style="font-size:.4em"> / ${SHEET.length}</span></p><p>첫 점수는 ${t.first}점이에요. ${t.show ? '정답과 이유를 보고 있어요.' : bad.length ? '틀린 문제는 답을 고쳐서 다시 채점할 수 있어요.' : ''}</p>` : ''}
-${[1, 2].map(p => `<h2 class="later">${p === 1 ? 'Part One 동의어' : 'Part Two 문장 완성'}</h2><ol class="sheet">${SHEET.filter(q => q.part === p).map(line).join('')}</ol>`).join('')}
-<div class="acts later">${t.show ? '' : `<button class="go" data-do="sgrade">${graded ? '고친 답 다시 채점' : '채점하기'}<small>${left ? `아직 안 고른 문제 ${left}개` : '모두 골랐어요'}</small></button>`}${graded && !t.show ? '<button data-do="sshow">정답과 이유 보기<small>보고 나면 답을 고칠 수 없어요</small></button>' : ''}${graded && bad.length ? `<button class="yel" data-do="slearn">틀린 문제 단어 듣고 외우기<small>문제와 보기에 나온 단어가 모두 나와요</small></button>` : ''}${Object.keys(t.a).length ? `<button data-do="sreset">${S.sure ? '정말 지울까요? 한 번 더 누르기' : '답 지우고 새로 풀기'}</button>` : ''}</div>
-<p class="soft" style="margin-top:18px">시험지에 정답표가 없어 정답은 뜻과 문맥으로 정했어요. 선생님 답과 다르면 선생님 답이 맞아요.</p></div></section>`;
+    const again = Object.keys(t.a).length ? `<button data-do="sreset">${S.sure ? '정말 지울까요? 한 번 더 누르기' : '답 지우고 새로 풀기'}</button>` : '';
+    if (!graded) {
+      const i = S.i || 0, q = SHEET[i], last = i + 1 === SHEET.length;
+      return `${head(`시험 문제 ${i + 1} / ${SHEET.length}`)}<section class="band"><div class="in test">
+<div class="row time"><b id="clock" role="timer">${t.end ? clock() : ''}</b><button data-do="sstart">${t.end ? '시간 다시 재기' : `시간 재기 (${MINUTES | 0}분 30초)`}</button></div>
+${item(q)}
+<div class="row ctr"><button data-do="sgo" data-id="${i - 1}" ${i ? '' : 'disabled'}>이전</button>${last ? '' : `<button class="go" data-do="sgo" data-id="${i + 1}">다음</button>`}${last || !left ? `<button class="yel" data-do="sgrade">채점하기${left ? ` (안 푼 문제 ${left}개)` : ''}</button>` : ''}</div>
+<h2 class="later">문제 번호</h2><div class="nums">${SHEET.map((q, k) => `<button data-do="sgo" data-id="${k}" class="${t.a[q.id] ? 'did' : ''}" ${k === i ? 'aria-current="true"' : ''} aria-label="${k + 1}번${t.a[q.id] ? ', 풀었어요' : ''}">${k + 1}</button>`).join('')}</div><p class="soft" style="margin:8px 0 22px">파란 번호는 푼 문제예요. 고른 답은 저장돼서 나중에 이어서 풀 수 있어요.</p>${again}</div></section>`;
+    }
+    return `${head('시험 결과')}<section class="band"><div class="in"><p class="score">${good}<span style="font-size:.4em"> / ${SHEET.length}</span></p><p>첫 점수는 ${t.first}점이에요. ${t.show ? '정답과 뜻을 보고 있어요.' : bad.length ? '틀린 문제는 아래에서 답을 고치고 다시 채점할 수 있어요.' : '모두 맞혔어요!'}</p>
+<div class="acts" style="margin-top:18px">${t.show || !(SHEET.length - good) ? '' : '<button class="go" data-do="sgrade">고친 답 다시 채점</button>'}${t.show ? '' : '<button data-do="sshow">정답과 뜻 보기<small>보고 나면 답을 고칠 수 없어요</small></button>'}${bad.length ? '<button class="yel" data-do="slearn">틀린 문제 단어 듣고 외우기<small>문제와 보기에 나온 단어가 모두 나와요</small></button>' : ''}${again}</div>
+${[['틀린 문제', SHEET.filter(q => !t.ok[q.id])], ['맞은 문제', SHEET.filter(q => t.ok[q.id])]].map(([n, l]) => l.length ? `<h2 class="later">${n} ${l.length}개</h2><ol class="sheet">${l.map(q => `<li>${item(q)}</li>`).join('')}</ol>` : '').join('')}
+<p class="soft" style="margin-top:18px">정답표가 없어 정답은 뜻과 문맥으로 정했어요. 선생님 답과 다르면 선생님 답이 맞아요.</p></div></section>`;
   },
 };
 const speed = () => `<div class="row speed" role="group" aria-label="말하기 속도와 자동 넘김"><span>속도</span>${Object.entries(SPEEDS).map(([k, v]) => `<button data-do="speed" data-id="${k}" aria-pressed="${k === store.speed}">${v[0]}</button>`).join('')}<button data-do="auto" aria-pressed="${store.auto}">자동 넘김 ${store.auto ? '켜짐' : '꺼짐'}</button></div>`;
@@ -314,7 +324,8 @@ const DO = {
     stop(); u.lang = 'en-US'; u.rate = rate(); speechSynthesis.speak(u);
   },
   tk: id => { S.hid = { ...S.hid, [id]: !S.hid?.[id] }; render(); $(`[data-do=tk][data-id=${id}]`).focus({ preventScroll: true }); },
-  sheet: () => { go({ view: 'sheet' }); },
+  sheet: () => { go({ view: 'sheet', i: Math.max(0, SHEET.findIndex(q => !sheet().a[q.id])) }); },
+  sgo: i => { go({ view: 'sheet', i: +i }); },
   sstart: () => { sheet().end = Date.now() + MINUTES * 60000; save(); render(); },
   sans: v => {
     const [q, o] = v.split('|'), t = sheet();
@@ -332,7 +343,7 @@ const DO = {
   },
   sshow: () => { sheet().show = true; go(S); },
   slearn: () => { learn([...new Set(sheetWrong().flatMap(q => [...q.cue, ...q.opts]))], 'read'); sound(); },
-  sreset: () => { if (S.sure) { store.sheet = null; go({ view: 'sheet' }); } else { S = { view: 'sheet', sure: true }; render(); } },
+  sreset: () => { if (S.sure) { store.sheet = null; go({ view: 'sheet', i: 0 }); } else { S = { ...S, sure: true }; render(); } },
   prev: () => step(-1), next: () => step(1),
   restart: () => restart(),
   totest: () => { S.i = S.ids.length - 1; step(1); },
